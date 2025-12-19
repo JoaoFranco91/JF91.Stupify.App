@@ -1,0 +1,56 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:JF91.Stupify.App.ViewModels"
+             x:Class="JF91.Stupify.App.Views.LibraryView"
+             x:DataType="vm:LibraryViewModel"
+             x:CompileBindings="False">
+    <DockPanel LastChildFill="True" Margin="12">
+
+        <StackPanel DockPanel.Dock="Top" Spacing="8">
+            <TextBox Text="{Binding Query}" Watermark="Search title / artist / album"/>
+            <Button Content="Search" Command="{Binding LoadCommand}" Height="42"/>
+            <ProgressBar IsVisible="{Binding IsLoading}" IsIndeterminate="True"/>
+            <TextBlock Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                       Foreground="Red"/>
+        </StackPanel>
+
+        <ListBox ItemsSource="{Binding Items}">
+            <ListBox ItemsSource="{Binding Items}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Border Padding="10" Margin="0,6" CornerRadius="10" Background="#10101010">
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="8">
+
+                                <!-- Title -->
+                                <StackPanel Grid.Row="0" Grid.Column="0" Spacing="2">
+                                    <TextBlock Text="{Binding Track.Title}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding Track.Artist}" Opacity="0.7"/>
+                                </StackPanel>
+
+                                <!-- Right icons -->
+                                <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                                    <Button Content="➕"
+                                            Width="44" Height="36"
+                                            Command="{Binding $parent[ListBox].DataContext.AddToPlaylistCommand}"
+                                            CommandParameter="{Binding}"/>
+                                    <Button Content="★"
+                                            Width="44" Height="36"
+                                            Command="{Binding ToggleFavoriteCommand}"/>
+                                </StackPanel>
+
+                                <!-- Play -->
+                                <Button Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2"
+                                        Content="Play"
+                                        Height="38"
+                                        Command="{Binding $parent[ListBox].DataContext.PlayCommand}"
+                                        CommandParameter="{Binding}"/>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+        </ListBox>
+
+    </DockPanel>
+</UserControl>

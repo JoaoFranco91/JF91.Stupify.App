@@ -1,0 +1,58 @@
+﻿using JF91.Stupify.App.Core.Abstractions.Playlist;
+using JF91.Stupify.App.Core.DTOs.Playlist;
+using JF91.Stupify.App.Core.Models;
+
+namespace JF91.Stupify.App.Infrastructure.Http;
+
+public sealed class PlaylistsApiClient : IPlaylistsApi
+{
+    private readonly HttpClient _http;
+    public PlaylistsApiClient(HttpClient http) => _http = http;
+
+    public Task<ServiceResponse<List<PlaylistDto>>> MyAsync(CancellationToken ct = default)
+        => ApiClient.GetAsync<List<PlaylistDto>>(_http, "api/playlists/my", ct);
+
+    public Task<ServiceResponse<PlaylistDetailsDto>> GetByIdAsync(int id, CancellationToken ct = default)
+        => ApiClient.GetAsync<PlaylistDetailsDto>(_http, $"api/playlists/get-by-id?id={id}", ct);
+    
+    public Task<ServiceResponse<bool>> AddTrackAsync(int playlistId, int trackId, CancellationToken ct = default)
+        => ApiClient.PostAsync<bool>(_http, $"api/playlists/add-track?playlistId={playlistId}",
+            new AddPlaylistTrackRequestDto { TrackId = trackId }, ct);
+
+    public Task<ServiceResponse<bool>> RemoveTrackAsync(int playlistId, int trackId, CancellationToken ct = default)
+        => ApiClient.DeleteAsync<bool>(_http, $"api/playlists/remove-track?playlistId={playlistId}&trackId={trackId}", null, ct);
+
+    public Task<ServiceResponse<bool>> ReorderAsync(int playlistId, List<int> orderedTrackIds, CancellationToken ct = default)
+        => ApiClient.PostAsync<bool>(_http, $"api/playlists/reorder?playlistId={playlistId}",
+            new ReorderPlaylistTracksRequestDto { OrderedTrackIds = orderedTrackIds }, ct);
+    
+    public Task<ServiceResponse<PlaylistDto>> CreateAsync(PlaylistCreateRequestDto request, CancellationToken ct = default)
+        => ApiClient.PostAsync<PlaylistDto>(_http, "api/playlists/create", request, ct);
+
+    public Task<ServiceResponse<PlaylistDto>> UpdateAsync(PlaylistUpdateRequestDto request, CancellationToken ct = default)
+        => ApiClient.PutAsync<PlaylistDto>(_http, $"api/playlists/update?id={request.Id}", request, ct);
+
+    public Task<ServiceResponse<bool>> DeleteAsync(int id, CancellationToken ct = default)
+        => ApiClient.DeleteAsync<bool>(_http, $"api/playlists/delete?id={id}", null, ct);
+
+    public Task<ServiceResponse<List<PlaylistMemberDto>>> MembersAsync(int playlistId, CancellationToken ct = default)
+        => ApiClient.GetAsync<List<PlaylistMemberDto>>(_http, $"api/playlists/members?playlistId={playlistId}", ct);
+
+    public Task<ServiceResponse<bool>> InviteByEmailAsync(AddPlaylistMemberRequestDto request, CancellationToken ct = default)
+        => ApiClient.PostAsync<bool>(_http, "api/playlists/invite-by-email", request, ct);
+
+    public Task<ServiceResponse<List<PlaylistInviteDto>>> GetMyInvitesAsync(CancellationToken ct = default)
+        => ApiClient.GetAsync<List<PlaylistInviteDto>>(_http, "api/playlists/get-my-invites", ct);
+
+    public Task<ServiceResponse<bool>> ReplyInviteAsync(RespondPlaylistInviteRequestDto request, CancellationToken ct = default)
+        => ApiClient.PostAsync<bool>(_http, "api/playlists/reply-invite", request, ct);
+
+    public Task<ServiceResponse<bool>> UpdateMemberAsync(UpdatePlaylistMemberRequestDto request, CancellationToken ct = default)
+        => ApiClient.PutAsync<bool>(_http, "api/playlists/update-member", request, ct);
+
+    public Task<ServiceResponse<bool>> RemoveMemberAsync(DeletePlaylistMemberRequestDto request, CancellationToken ct = default)
+        => ApiClient.DeleteAsync<bool>(_http, "api/playlists/remove-member", request, ct);
+
+    public Task<ServiceResponse<bool>> LeaveAsync(LeavePlaylistRequestDto request, CancellationToken ct = default)
+        => ApiClient.DeleteAsync<bool>(_http, "api/playlists/leave", request, ct);
+}

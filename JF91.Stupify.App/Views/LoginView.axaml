@@ -1,0 +1,34 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:JF91.Stupify.App.ViewModels"
+             x:Class="JF91.Stupify.App.Views.LoginView"
+             x:DataType="vm:LoginViewModel">
+
+    <ScrollViewer>
+        <StackPanel Margin="24" Spacing="14">
+            <TextBlock Text="Login" FontSize="26" FontWeight="Bold"/>
+            <TextBlock Text="Sign in to access your library" Opacity="0.7"/>
+
+            <TextBlock Text="Email" Margin="0,10,0,0"/>
+            <TextBox Text="{Binding Email}" Watermark="you@email.com"/>
+
+            <TextBlock Text="Password" Margin="0,10,0,0"/>
+            <TextBox Text="{Binding Password}" PasswordChar="●" Watermark="Password"/>
+
+            <Border IsVisible="{Binding HasError}"
+                    Background="#33FF0000" CornerRadius="8" Padding="10">
+                <TextBlock Text="{Binding Error}" TextWrapping="Wrap"/>
+            </Border>
+
+            <StackPanel Orientation="Horizontal" Spacing="10">
+                <Button Content="Login" Command="{Binding LoginCommand}" Width="120"/>
+                <Button Content="Create account" Command="{Binding GoCreateAccountCommand}" Width="140"/>
+            </StackPanel>
+
+            <ProgressBar IsVisible="{Binding IsBusy}" IsIndeterminate="True"/>
+
+            <TextBlock Text="Tip: use the same credentials as your backend accounts."
+                       Opacity="0.6" FontSize="12"/>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

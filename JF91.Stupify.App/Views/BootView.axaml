@@ -1,0 +1,14 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:JF91.Stupify.App.ViewModels"
+             x:Class="JF91.Stupify.App.Views.BootView"
+             x:DataType="vm:BootViewModel">
+
+    <Grid RowDefinitions="*,Auto,*">
+        <StackPanel Grid.Row="1" Spacing="12" HorizontalAlignment="Center">
+            <TextBlock Text="Stupify" FontSize="28" FontWeight="Bold" HorizontalAlignment="Center"/>
+            <ProgressBar Width="220" IsIndeterminate="True"/>
+            <TextBlock Text="Starting..." Opacity="0.7" HorizontalAlignment="Center"/>
+        </StackPanel>
+    </Grid>
+</UserControl>

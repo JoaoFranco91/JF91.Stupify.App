@@ -1,0 +1,26 @@
+﻿using JF91.Stupify.App.Core.DTOs.Playlist;
+using JF91.Stupify.App.Core.Models;
+
+namespace JF91.Stupify.App.Core.Abstractions.Playlist;
+
+public interface IPlaylistsApi
+{
+    Task<ServiceResponse<List<PlaylistDto>>> MyAsync(CancellationToken ct = default);
+    Task<ServiceResponse<PlaylistDetailsDto>> GetByIdAsync(int id, CancellationToken ct = default);
+    
+    Task<ServiceResponse<bool>> AddTrackAsync(int playlistId, int trackId, CancellationToken ct = default);
+    Task<ServiceResponse<bool>> RemoveTrackAsync(int playlistId, int trackId, CancellationToken ct = default);
+    Task<ServiceResponse<bool>> ReorderAsync(int playlistId, List<int> orderedTrackIds, CancellationToken ct = default);
+    
+    Task<ServiceResponse<PlaylistDto>> CreateAsync(PlaylistCreateRequestDto request, CancellationToken ct = default);
+    Task<ServiceResponse<PlaylistDto>> UpdateAsync(PlaylistUpdateRequestDto request, CancellationToken ct = default);
+    Task<ServiceResponse<bool>> DeleteAsync(int id, CancellationToken ct = default);
+    
+    Task<ServiceResponse<List<PlaylistMemberDto>>> MembersAsync(int playlistId, CancellationToken ct = default);
+    Task<ServiceResponse<bool>> InviteByEmailAsync(AddPlaylistMemberRequestDto req, CancellationToken ct = default);
+    Task<ServiceResponse<List<PlaylistInviteDto>>> GetMyInvitesAsync(CancellationToken ct = default);
+    Task<ServiceResponse<bool>> ReplyInviteAsync(RespondPlaylistInviteRequestDto request, CancellationToken ct = default);
+    Task<ServiceResponse<bool>> UpdateMemberAsync(UpdatePlaylistMemberRequestDto req, CancellationToken ct = default);
+    Task<ServiceResponse<bool>> RemoveMemberAsync(DeletePlaylistMemberRequestDto req, CancellationToken ct = default);
+    Task<ServiceResponse<bool>> LeaveAsync(LeavePlaylistRequestDto request, CancellationToken ct = default);
+}

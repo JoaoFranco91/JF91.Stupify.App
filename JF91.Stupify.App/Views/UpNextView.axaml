@@ -1,0 +1,47 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:JF91.Stupify.App.ViewModels"
+             x:Class="JF91.Stupify.App.Views.UpNextView"
+             x:DataType="vm:UpNextViewModel"
+             x:CompileBindings="False">
+
+  <DockPanel Margin="16">
+
+    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+      <TextBlock Text="Up Next" FontSize="20" FontWeight="SemiBold"/>
+      <Button DockPanel.Dock="Right" Content="Clear" Command="{Binding ClearCommand}" Height="34"/>
+    </DockPanel>
+
+    <ListBox ItemsSource="{Binding Items}">
+      <ListBox.ItemTemplate>
+        <DataTemplate>
+          <Border Padding="12" Margin="0,6" CornerRadius="12" Background="#10101010">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+                <Button Content="↑" Width="34"
+                        Command="{Binding $parent[ListBox].DataContext.MoveUpCommand}"
+                        CommandParameter="{Binding}"/>
+                <Button Content="↓" Width="34"
+                        Command="{Binding $parent[ListBox].DataContext.MoveDownCommand}"
+                        CommandParameter="{Binding}"/>
+                <Button Content="✕" Width="34"
+                        Command="{Binding $parent[ListBox].DataContext.RemoveCommand}"
+                        CommandParameter="{Binding}"/>
+              </StackPanel>
+
+              <Button DockPanel.Dock="Right" Content="Play" Width="70" Margin="0,0,8,0"
+                      Command="{Binding $parent[ListBox].DataContext.PlayAtCommand}"
+                      CommandParameter="{Binding}"/>
+
+              <StackPanel>
+                <TextBlock Text="{Binding Track.Title}" FontWeight="SemiBold"/>
+                <TextBlock Text="{Binding Track.Artist}" Opacity="0.7"/>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+
+  </DockPanel>
+</UserControl>

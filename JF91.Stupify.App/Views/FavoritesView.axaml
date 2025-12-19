@@ -1,0 +1,44 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:JF91.Stupify.App.ViewModels"
+             x:Class="JF91.Stupify.App.Views.FavoritesView"
+             x:DataType="vm:FavoritesViewModel"
+             x:CompileBindings="False">
+
+    <DockPanel Margin="12" LastChildFill="True">
+        <StackPanel DockPanel.Dock="Top" Spacing="8">
+            <Button Content="Refresh" Command="{Binding LoadCommand}" Height="42"/>
+            <ProgressBar IsVisible="{Binding IsLoading}" IsIndeterminate="True"/>
+            <TextBlock Text="{Binding Error}" Foreground="Red"
+                       IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+        </StackPanel>
+
+        <ListBox ItemsSource="{Binding Items}">
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:TrackRowViewModel">
+                    <Border Padding="10" Margin="0,6" CornerRadius="10" Background="#10101010">
+                        <DockPanel>
+                            
+                            <Button DockPanel.Dock="Right"
+                                    Content="Play"
+                                    Command="{Binding $parent[ListBox].DataContext.PlayCommand}"
+                                    CommandParameter="{Binding}"
+                                    Height="36" Width="80"/>
+                            
+                            <Button Content="➕"
+                                    Command="{Binding $parent[ListBox].DataContext.AddToPlaylistCommand}"
+                                    CommandParameter="{Binding}"
+                                    Width="44"/>
+
+                            <StackPanel>
+                                <TextBlock Text="{Binding Track.Title}" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding Track.Artist}" Opacity="0.7"/>
+                                <TextBlock Text="{Binding Track.Album}" Opacity="0.6" FontSize="12"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
+</UserControl>

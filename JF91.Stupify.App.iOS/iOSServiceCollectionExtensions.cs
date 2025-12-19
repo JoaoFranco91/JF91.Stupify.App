@@ -1,4 +1,10 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using JF91.Stupify.App.Composition;
+using JF91.Stupify.App.Core.Abstractions.Auth;
+using JF91.Stupify.App.Core.Abstractions.Platform;
+using JF91.Stupify.App.Core.Abstractions.Playback;
+using JF91.Stupify.App.iOS.Helpers;
+using JF91.Stupify.App.iOS.Playback;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace JF91.Stupify.App.iOS;
 
@@ -6,8 +12,14 @@ public static class iOSServiceCollectionExtensions
 {
     public static IServiceCollection AddiOSPlatform(this IServiceCollection services)
     {
+        AppServices.Build(services =>
+        {
+            services.AddSingleton<ITokenStore, IosTokenStore>();
+            services.AddSingleton<IDeviceInfo, IosDeviceInfo>();
+            services.AddSingleton<IAudioOutput, IosAvPlayerAudioOutput>();
+        });
+        
         // TODO next phases:
-        // services.AddSingleton<ITokenStore, iOSTokenStore>();
         // services.AddSingleton<IAudioOutput, iOSAudioOutput>();
 
         return services;

@@ -1,0 +1,67 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:JF91.Stupify.App.ViewModels"
+             x:Class="JF91.Stupify.App.Views.ProfileView"
+             x:DataType="vm:ProfileViewModel"
+             x:CompileBindings="False">
+
+  <ScrollViewer>
+    <StackPanel Margin="16" Spacing="12" MaxWidth="720">
+
+      <TextBlock Text="Profile" FontSize="20" FontWeight="SemiBold"/>
+
+      <Border IsVisible="{Binding HasError}" Background="#33FF0000" CornerRadius="10" Padding="10">
+        <TextBlock Text="{Binding Error}" TextWrapping="Wrap"/>
+      </Border>
+
+      <Border IsVisible="{Binding HasSuccess}" Background="#3300FF00" CornerRadius="10" Padding="10">
+        <TextBlock Text="{Binding Success}" TextWrapping="Wrap"/>
+      </Border>
+
+      <ProgressBar IsVisible="{Binding IsBusy}" IsIndeterminate="True" Height="4"/>
+
+      <!-- Profile info -->
+      <Border Background="#10101010" CornerRadius="12" Padding="12">
+        <StackPanel Spacing="8">
+          <TextBlock Text="Account details" FontWeight="SemiBold"/>
+
+          <TextBlock Text="First name"/>
+          <TextBox Text="{Binding FirstName}"/>
+
+          <TextBlock Text="Last name"/>
+          <TextBox Text="{Binding LastName}"/>
+
+          <TextBlock Text="Email"/>
+          <TextBox Text="{Binding Email}"/>
+
+          <Button Content="Save profile"
+                  Command="{Binding SaveProfileCommand}"
+                  Height="40"
+                  IsEnabled="{Binding !IsBusy}"/>
+        </StackPanel>
+      </Border>
+
+      <!-- Password -->
+      <Border Background="#10101010" CornerRadius="12" Padding="12">
+        <StackPanel Spacing="8">
+          <TextBlock Text="Change password" FontWeight="SemiBold"/>
+
+          <TextBlock Text="Current password"/>
+          <TextBox Text="{Binding CurrentPassword}" PasswordChar="●"/>
+
+          <TextBlock Text="New password"/>
+          <TextBox Text="{Binding NewPassword}" PasswordChar="●"/>
+
+          <TextBlock Text="Confirm new password"/>
+          <TextBox Text="{Binding ConfirmNewPassword}" PasswordChar="●"/>
+
+          <Button Content="Change password"
+                  Command="{Binding ChangePasswordCommand}"
+                  Height="40"
+                  IsEnabled="{Binding !IsBusy}"/>
+        </StackPanel>
+      </Border>
+
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

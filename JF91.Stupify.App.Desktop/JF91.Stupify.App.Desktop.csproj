@@ -19,6 +19,9 @@
             <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
             <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
         </PackageReference>
+        <PackageReference Include="LibVLCSharp" />
+        <PackageReference Include="LibVLCSharp.Avalonia" />
+        <PackageReference Include="VideoLAN.LibVLC.Windows" />
     </ItemGroup>
 
     <ItemGroup>

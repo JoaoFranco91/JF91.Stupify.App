@@ -1,14 +1,24 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using Android.Content;
+using JF91.Stupify.App.Android.Helpers;
+using JF91.Stupify.App.Android.Playback;
+using JF91.Stupify.App.Core.Abstractions.Auth;
+using JF91.Stupify.App.Core.Abstractions.Platform;
+using JF91.Stupify.App.Core.Abstractions.Playback;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace JF91.Stupify.App.Android;
 
 public static class AndroidServiceCollectionExtensions
 {
-    public static IServiceCollection AddAndroidPlatform(this IServiceCollection services)
+    public static IServiceCollection AddAndroidServices
+    (
+        this IServiceCollection services,
+        Context context
+    )
     {
-        // TODO next phases:
-        // services.AddSingleton<ITokenStore, AndroidTokenStore>();
-        // services.AddSingleton<IAudioOutput, AndroidAudioOutput>();
+        services.AddSingleton<ITokenStore>(_ => new AndroidTokenStore(context));
+        services.AddSingleton<IDeviceInfo>(_ => new AndroidDeviceInfo(context));
+        services.AddSingleton<IAudioOutput>(_ => new AndroidMediaPlayerAudioOutput(context));
 
         return services;
     }

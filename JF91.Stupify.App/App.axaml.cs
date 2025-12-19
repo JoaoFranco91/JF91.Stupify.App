@@ -4,7 +4,10 @@ using Avalonia.Data.Core;
 using Avalonia.Data.Core.Plugins;
 using System.Linq;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 using JF91.Stupify.App.Composition;
+using JF91.Stupify.App.Core.Abstractions.Navigation;
+using JF91.Stupify.App.Services;
 using JF91.Stupify.App.ViewModels;
 using JF91.Stupify.App.Views;
 
@@ -21,25 +24,36 @@ public partial class App : Application
     {
         DisableAvaloniaDataAnnotationValidation();
 
-        // IMPORTANT: AppServices.Build() must be called before this point.
-        // We'll do it in Android/iOS entrypoints (next steps below).
+        var nav = AppServices.GetRequired<INavigationService>();
+        var hostVm = AppServices.GetRequired<AppHostViewModel>();
 
-        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        var hostView = new AppHostView { DataContext = hostVm };
+
+        if (ApplicationLifetime is ISingleViewApplicationLifetime singleView)
         {
-            desktop.MainWindow = new MainWindow
+            singleView.MainView = hostView;
+        }
+        else if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            desktop.MainWindow = new MainWindow { Content = hostView };
+            
+            desktop.Exit += async (_, __) =>
             {
-                DataContext = AppServices.GetRequired<MainViewModel>()
+                try
+                {
+                    await AppServices.GetRequired<AppLifecycleSync>().OnBackgroundAsync();
+                }
+                catch { }
             };
         }
-        else if (ApplicationLifetime is ISingleViewApplicationLifetime singleViewPlatform)
-        {
-            singleViewPlatform.MainView = new MainView
-            {
-                DataContext = AppServices.GetRequired<MainViewModel>()
-            };
-        }
 
-        base.OnFrameworkInitializationCompleted();
+        // Navigate AFTER host is attached, then start boot AFTER render
+        Dispatcher.UIThread.Post(() =>
+        {
+            nav.NavigateTo<BootViewModel>();
+            if (nav.CurrentViewModel is BootViewModel boot)
+                boot.Start();
+        }, DispatcherPriority.Background);
     }
 
     private void DisableAvaloniaDataAnnotationValidation()

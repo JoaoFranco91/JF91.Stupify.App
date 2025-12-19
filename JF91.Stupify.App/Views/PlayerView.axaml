@@ -1,0 +1,68 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:JF91.Stupify.App.ViewModels"
+             x:Class="JF91.Stupify.App.Views.PlayerView"
+             x:DataType="vm:PlayerViewModel"
+             KeyDown="OnKeyDown"
+             Focusable="True">
+
+    <DockPanel Margin="16">
+
+        <!-- Top bar -->
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10">
+            <Button Content="← Back" Command="{Binding BackCommand}" Height="42"/>
+            <TextBlock Text="Now Playing" VerticalAlignment="Center" FontSize="18" FontWeight="SemiBold"/>
+        </StackPanel>
+
+        <!-- Bottom controls -->
+        <Border DockPanel.Dock="Bottom" Padding="12" Background="#11000000" CornerRadius="12">
+            <StackPanel Spacing="10">
+
+                <!-- Seek + time -->
+                <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" RowSpacing="6">
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding PositionText}" Opacity="0.8" />
+                    <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding DurationText}" Opacity="0.8" HorizontalAlignment="Right"/>
+
+                    <Slider x:Name="SeekSlider"
+                            Grid.Row="1" Grid.ColumnSpan="3"
+                            Minimum="0"
+                            Maximum="{Binding DurationSeconds}"
+                            Value="{Binding SeekSeconds, Mode=TwoWay}"
+                            IsEnabled="{Binding CanSeek}"
+                            Height="28"/>
+                </Grid>
+
+                <Button Content="{Binding PlayPauseText}"
+                        Command="{Binding TogglePlayCommand}"
+                        Height="48"/>
+
+                <Button Content="{Binding FavoriteText}"
+                        Command="{Binding ToggleFavoriteCommand}"
+                        Height="44"/>
+
+                <!-- Error + retry -->
+                <Border IsVisible="{Binding HasError}"
+                        Background="#33FF0000"
+                        CornerRadius="10"
+                        Padding="10">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="{Binding Error}" TextWrapping="Wrap"/>
+                        <Button Content="Retry"
+                                Command="{Binding RetryCommand}"
+                                Height="38"/>
+                    </StackPanel>
+                </Border>
+
+            </StackPanel>
+        </Border>
+
+        <!-- Track info -->
+        <StackPanel Spacing="8" Margin="0,20,0,0">
+            <TextBlock Text="{Binding Track.Title}" FontSize="22" FontWeight="Bold" TextWrapping="Wrap"/>
+            <TextBlock Text="{Binding Track.Artist}" Opacity="0.8" FontSize="16"/>
+            <TextBlock Text="{Binding Track.Album}" Opacity="0.7"/>
+            <TextBlock Text="{Binding Track.Genre}" Opacity="0.6" FontSize="12"/>
+        </StackPanel>
+
+    </DockPanel>
+</UserControl>

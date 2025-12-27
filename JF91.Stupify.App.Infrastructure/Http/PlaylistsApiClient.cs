@@ -25,7 +25,10 @@ public sealed class PlaylistsApiClient : IPlaylistsApi
     public Task<ServiceResponse<bool>> ReorderAsync(int playlistId, List<int> orderedTrackIds, CancellationToken ct = default)
         => ApiClient.PostAsync<bool>(_http, $"api/playlists/reorder?playlistId={playlistId}",
             new ReorderPlaylistTracksRequestDto { OrderedTrackIds = orderedTrackIds }, ct);
-    
+
+    public Task<ServiceResponse<IReadOnlyCollection<int>>> GetTrackIdsForPlaylists(TracksForPlaylistsRequestDto request, CancellationToken ct = default)
+        => ApiClient.PostAsync<IReadOnlyCollection<int>>(_http, $"api/playlists/get-tracks-ids-for-playlists", request, ct);
+
     public Task<ServiceResponse<PlaylistDto>> CreateAsync(PlaylistCreateRequestDto request, CancellationToken ct = default)
         => ApiClient.PostAsync<PlaylistDto>(_http, "api/playlists/create", request, ct);
 

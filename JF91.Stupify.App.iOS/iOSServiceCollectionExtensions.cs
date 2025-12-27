@@ -17,6 +17,7 @@ public static class iOSServiceCollectionExtensions
             services.AddSingleton<ITokenStore, IosTokenStore>();
             services.AddSingleton<IDeviceInfo, IosDeviceInfo>();
             services.AddSingleton<IAudioOutput, IosAvPlayerAudioOutput>();
+            services.AddSingleton<IPlaybackSettingsStore, IosPlaybackSettingsStore>();
         });
         
         // TODO next phases:

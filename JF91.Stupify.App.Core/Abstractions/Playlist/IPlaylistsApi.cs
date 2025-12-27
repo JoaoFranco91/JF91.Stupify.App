@@ -11,6 +11,7 @@ public interface IPlaylistsApi
     Task<ServiceResponse<bool>> AddTrackAsync(int playlistId, int trackId, CancellationToken ct = default);
     Task<ServiceResponse<bool>> RemoveTrackAsync(int playlistId, int trackId, CancellationToken ct = default);
     Task<ServiceResponse<bool>> ReorderAsync(int playlistId, List<int> orderedTrackIds, CancellationToken ct = default);
+    Task<ServiceResponse<IReadOnlyCollection<int>>> GetTrackIdsForPlaylists(TracksForPlaylistsRequestDto request, CancellationToken ct = default);
     
     Task<ServiceResponse<PlaylistDto>> CreateAsync(PlaylistCreateRequestDto request, CancellationToken ct = default);
     Task<ServiceResponse<PlaylistDto>> UpdateAsync(PlaylistUpdateRequestDto request, CancellationToken ct = default);

@@ -26,11 +26,13 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<IPlaybackEngine, PlaybackEngine>();
         services.AddSingleton<IPlaybackQueue, PlaybackQueue>();
+        
         services.AddSingleton<IPlaylistsRefreshBus, PlaylistsRefreshBus>();
+        services.AddSingleton<IPlaylistTrackMembership, PlaylistTrackMembership>();
+        services.AddSingleton<IMyPlaylistsState, MyPlaylistsState>();
 
         services.AddSingleton<PlaybackReporter>();
         services.AddSingleton<PlaybackResumeService>();
-        services.AddSingleton<PlaybackReporter>();
         services.AddSingleton<AppLifecycleSync>();
         services.AddSingleton<AppHostViewModel>();
         
@@ -44,22 +46,27 @@ public static class ServiceCollectionExtensions
         services.AddTransient<BootViewModel>();
         services.AddTransient<LoginViewModel>();
         services.AddTransient<CreateAccountViewModel>();
-        services.AddTransient<ShellViewModel>();
+        services.AddSingleton<ShellViewModel>();
         services.AddTransient<LibraryViewModel>();
         services.AddTransient<FavoritesViewModel>();
         services.AddTransient<PlaylistsViewModel>();
         services.AddTransient<PlaylistDetailsViewModel>();
         services.AddSingleton<NowPlayingViewModel>();
         services.AddSingleton<IPlayerViewModelFactory, PlayerViewModelFactory>();
-        services.AddTransient<PlayerViewModel>();
+        services.AddSingleton<PlayerViewModel>();
         services.AddTransient<RecentViewModel>();
         services.AddTransient<UpNextViewModel>();
         services.AddTransient<ProfileViewModel>();
         
         services.AddSingleton<AddToPlaylistOverlayViewModel>();
+        services.AddSingleton<CreatePlaylistOverlayViewModel>();
         services.AddTransient<TrackSearchOverlayViewModel>();
         services.AddTransient<PlaylistMembersOverlayViewModel>();
         services.AddTransient<PlaylistInvitesOverlayViewModel>();
+        
+        services.AddSingleton<IPlayerSheetActions, PlayerSheetActions>();
+        services.AddSingleton<IPlaybackSettings, PlaybackSettings>();
+        services.AddSingleton<PlaybackSettingsSync>();
 
         return services;
     }

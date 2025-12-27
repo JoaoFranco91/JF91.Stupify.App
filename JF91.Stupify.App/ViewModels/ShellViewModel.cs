@@ -1,10 +1,15 @@
 ﻿using System;
+using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using JF91.Stupify.App.Core.Abstractions.Navigation;
 using JF91.Stupify.App.Core.Abstractions.Playback;
+using JF91.Stupify.App.Core.Abstractions.Playlist;
+using JF91.Stupify.App.Core.DTOs.Track;
+using JF91.Stupify.App.Core.Enums;
 using JF91.Stupify.App.Services;
 
 namespace JF91.Stupify.App.ViewModels;
@@ -23,6 +28,11 @@ public sealed partial class ShellViewModel : ViewModelBase
 {
     private readonly AuthSession _session;
     private readonly INavigationService _nav;
+    private readonly PlayerViewModel _playerVm;
+    private readonly PlaybackSettingsSync _playbackSettingsSync;
+    private readonly IPlaylistTrackMembership _playlistMembership;
+    private readonly IMyPlaylistsState _myPlaylistsState;
+
     public IPlaybackEngine Player { get; }
     public LibraryViewModel Library { get; }
     public RecentViewModel Recent { get; }
@@ -32,8 +42,32 @@ public sealed partial class ShellViewModel : ViewModelBase
     public UpNextViewModel UpNext { get; }
     public ProfileViewModel Profile { get; }
     public AddToPlaylistOverlayViewModel AddToPlaylist { get; }
+    public CreatePlaylistOverlayViewModel CreatePlaylist { get; }
     
-    [ObservableProperty] private ShellTab _selectedTab = ShellTab.Library;
+    [ObservableProperty] private ShellTab _selectedTab = ShellTab.Playlists;
+    
+    // Player sheet state emitters
+    [ObservableProperty] private bool _isPlayerSheetPresented; // in tree
+    [ObservableProperty] private bool _isPlayerSheetExpanded;  // animated open/closed
+    [ObservableProperty] private double _playerSheetBackdropOpacity; // fades backdrop
+    
+    // Add to playlist sheet state emitters
+    [ObservableProperty] private bool _isAddToPlaylistSheetPresented;
+    [ObservableProperty] private bool _isAddToPlaylistSheetExpanded;
+    [ObservableProperty] private double _addToPlaylistSheetBackdropOpacity;
+    
+    // Player sheet state properties
+    public PlayerViewModel PlayerSheet => _playerVm;
+    public double PlayerSheetHiddenOffset => 420;
+    public string PlayerSheetTransform => IsPlayerSheetExpanded 
+        ? "translate(0,0)" 
+        : $"translate(0,{PlayerSheetHiddenOffset})";
+    
+    // Add to playlist sheet state properties   
+    public double AddToPlaylistSheetHiddenOffset => 520;
+    public string AddToPlaylistSheetTransform => IsAddToPlaylistSheetExpanded
+        ? "translate(0,0)"
+        : $"translate(0,{AddToPlaylistSheetHiddenOffset})";
     
     public object CurrentTabViewModel => SelectedTab switch
     {
@@ -49,14 +83,15 @@ public sealed partial class ShellViewModel : ViewModelBase
     partial void OnSelectedTabChanged(ShellTab value)
         => OnPropertyChanged(nameof(CurrentTabViewModel));
 
-    public string Title => "Stupify";
-    public string? UserEmail => _session.CurrentUser?.Email;
-
     public ShellViewModel
     (
         AuthSession session, 
         INavigationService nav, 
+        PlayerViewModel playerVm,
         IPlaybackEngine player, 
+        PlaybackSettingsSync playbackSettingsSync,
+        IPlaylistTrackMembership playlistMembership,
+        IMyPlaylistsState myPlaylistsState,
         LibraryViewModel library,
         RecentViewModel recent,
         FavoritesViewModel favorites,
@@ -64,11 +99,17 @@ public sealed partial class ShellViewModel : ViewModelBase
         NowPlayingViewModel nowPlaying,
         UpNextViewModel upNext,
         ProfileViewModel profile,
-        AddToPlaylistOverlayViewModel addToPlaylist
+        AddToPlaylistOverlayViewModel addToPlaylist,
+        CreatePlaylistOverlayViewModel createPlaylist
     )
     {
         _session = session;
         _nav = nav;
+        _playerVm = playerVm;
+        _playbackSettingsSync = playbackSettingsSync;
+        _playlistMembership = playlistMembership;
+        _myPlaylistsState = myPlaylistsState;
+
         Player = player;
         Library = library;
         Recent = recent;
@@ -78,6 +119,27 @@ public sealed partial class ShellViewModel : ViewModelBase
         UpNext = upNext;
         Profile = profile;
         AddToPlaylist = addToPlaylist;
+        CreatePlaylist = createPlaylist;
+        
+        AddToPlaylist.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(AddToPlaylistOverlayViewModel.IsOpen)
+             or nameof(AddToPlaylistOverlayViewModel.Presentation))
+            {
+                var wantsSheet = AddToPlaylist.IsOpen
+                                 && AddToPlaylist.Presentation == OverlayPresentation.Sheet;
+
+                if (wantsSheet)
+                {
+                    OpenAddToPlaylistSheetInternal();
+                }
+                else if (IsAddToPlaylistSheetPresented)
+                {
+                    CloseAddToPlaylistSheetInternal();
+                }
+            }
+        };
+
     }
 
     [RelayCommand]
@@ -102,7 +164,52 @@ public sealed partial class ShellViewModel : ViewModelBase
         SelectedTab = ShellTab.Profile;
         await Profile.EnsureLoadedAsync(); // load on demand
     }
+    
+    [RelayCommand]
+    private void OpenPlayerSheet()
+    {
+        var t = Player.Current;
+        if (t != null)
+        {
+            _playerVm.ShowBack = false;
+            _playerVm.SetTrack(t);
+        }
 
+        // 1) Put overlay in the tree, but start CLOSED (offscreen)
+        IsPlayerSheetPresented = true;
+        IsPlayerSheetExpanded = false;
+        PlayerSheetBackdropOpacity = 0;
+
+        // 2) Next UI tick -> expand (this is what triggers the transition)
+        Dispatcher.UIThread.Post(() =>
+        {
+            IsPlayerSheetExpanded = true;
+            PlayerSheetBackdropOpacity = 1;
+        }, DispatcherPriority.Background);
+    }
+
+    [RelayCommand]
+    private void ClosePlayerSheet()
+    {
+        // 1) animate down + fade backdrop
+        IsPlayerSheetExpanded = false;
+        PlayerSheetBackdropOpacity = 0;
+
+        // 2) remove from tree after animation
+        _ = Dispatcher.UIThread.InvokeAsync(async () =>
+        {
+            await Task.Delay(180);
+            IsPlayerSheetPresented = false;
+        });
+    }
+    
+    [RelayCommand]
+    private void CloseAddToPlaylistSheet()
+    {
+        // Close the overlay VM (keeps your existing flow)
+        AddToPlaylist.CloseCommand.Execute(null);
+        // Sheet will animate down via IsOpen=false listener above
+    }
     
     private bool _started;
     public void Start()
@@ -115,10 +222,17 @@ public sealed partial class ShellViewModel : ViewModelBase
         {
             try
             {
+                // NEW: load persisted playback settings
+                await _playbackSettingsSync.InitializeAsync();
+                
                 await Library.EnsureLoadedAsync();
                 await Favorites.EnsureLoadedAsync();
                 await Recent.EnsureLoadedAsync();
                 await Playlists.EnsureLoadedAsync();
+                
+                var playlistIds = Playlists.Items.Select(p => p.Id).ToList();
+                _myPlaylistsState.Set(playlistIds);
+                await _playlistMembership.RefreshAsync(playlistIds);
                 
                 // For later
                 // await Task.WhenAll(
@@ -134,4 +248,38 @@ public sealed partial class ShellViewModel : ViewModelBase
             }
         }, DispatcherPriority.Background);
     }
+    
+    private void OpenAddToPlaylistSheetInternal()
+    {
+        // 1) Put overlay in the tree (but start CLOSED)
+        IsAddToPlaylistSheetPresented = true;
+        IsAddToPlaylistSheetExpanded = false;
+        AddToPlaylistSheetBackdropOpacity = 0;
+
+        // 2) Next UI tick -> expand (animates up)
+        Dispatcher.UIThread.Post(() =>
+        {
+            IsAddToPlaylistSheetExpanded = true;
+            AddToPlaylistSheetBackdropOpacity = 1;
+        }, DispatcherPriority.Background);
+    }
+
+    private void CloseAddToPlaylistSheetInternal()
+    {
+        // animate down + fade
+        IsAddToPlaylistSheetExpanded = false;
+        AddToPlaylistSheetBackdropOpacity = 0;
+
+        _ = Dispatcher.UIThread.InvokeAsync(async () =>
+        {
+            await Task.Delay(180);
+            IsAddToPlaylistSheetPresented = false;
+        });
+    }
+    
+    partial void OnIsPlayerSheetExpandedChanged(bool value)
+        => OnPropertyChanged(nameof(PlayerSheetTransform));
+    
+    partial void OnIsAddToPlaylistSheetExpandedChanged(bool value)
+        => OnPropertyChanged(nameof(AddToPlaylistSheetTransform));
 }

@@ -2,141 +2,583 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:JF91.Stupify.App.ViewModels"
              xmlns:views="clr-namespace:JF91.Stupify.App.Views"
+             xmlns:enums="clr-namespace:JF91.Stupify.App.Core.Enums;assembly=JF91.Stupify.App.Core"
              x:Class="JF91.Stupify.App.Views.ShellView"
              x:DataType="vm:ShellViewModel"
              x:CompileBindings="False">
 
-  <Grid>
-    <DockPanel x:Name="MainDock">
+  <Grid Background="{StaticResource BrushSurface}">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+    </Grid.RowDefinitions>
 
-      <!-- Top bar -->
-      <Border DockPanel.Dock="Top" Background="{DynamicResource SystemAccentColor}" Padding="14">
-        <DockPanel>
-          <StackPanel>
-            <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold"/>
-            <TextBlock Text="{Binding UserEmail}" Opacity="0.8" FontSize="12"/>
-          </StackPanel>
-
-          <Button Content="Logout"
-                  Command="{Binding LogoutCommand}"
-                  DockPanel.Dock="Right"/>
-          <Button Content="Profile"
+    <!--  ==== INIT: Header ==== -->
+    <Border Grid.Row="0" 
+            Background="{StaticResource BrushSurface}" 
+            Padding="3,3,3,10"
+            HorizontalAlignment="Stretch">
+      <DockPanel>
+        <StackPanel HorizontalAlignment="Left">
+          <Button Content="&#xF007;"
+                  Classes="IconCircle"
+                  FontFamily="{StaticResource FaLight}" 
+                  FontSize="18" 
                   Command="{Binding GoProfileCommand}"
-                  DockPanel.Dock="Right"
-                  Margin="0,0,8,0"/>
-
-        </DockPanel>
-      </Border>
-
-      <!-- Tabs -->
-      <Border DockPanel.Dock="Top" Padding="10" Background="#11000000">
-        <StackPanel Orientation="Horizontal" Spacing="10">
-          <Button Content="Recent" Command="{Binding GoRecentCommand}" />
-          <Button Content="Library"   Command="{Binding GoLibraryCommand}" />
-          <Button Content="Favorites" Command="{Binding GoFavoritesCommand}" />
-          <Button Content="Playlists" Command="{Binding GoPlaylistsCommand}" />
-          <Button Content="Up Next" Command="{Binding GoUpNextCommand}" />
+                  Foreground="{StaticResource BrushGold}"
+                  Background="Transparent"
+                  BorderThickness="2"
+                  BorderBrush="{StaticResource BrushGold}"/>
         </StackPanel>
-      </Border>
 
-      <!-- Mini player (persistent) -->
-      <Border DockPanel.Dock="Bottom" Padding="12" Background="#22000000">
-        <DockPanel>
-          <Button Background="Transparent"
-                  BorderThickness="0"
-                  Command="{Binding NowPlaying.OpenPlayerCommand}"
-                  HorizontalAlignment="Stretch"
-                  VerticalAlignment="Center">
-            <StackPanel>
-              <TextBlock Text="{Binding NowPlaying.Title}" FontWeight="SemiBold"/>
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <TextBlock Text="{Binding NowPlaying.Subtitle}" Opacity="0.7" FontSize="12"/>
-                <TextBlock Text="•" Opacity="0.5" FontSize="12"/>
-                <TextBlock Text="{Binding NowPlaying.PositionText}" Opacity="0.7" FontSize="12"/>
-              </StackPanel>
-            </StackPanel>
-          </Button>
-
-          <Button Content="⏮" Command="{Binding NowPlaying.PreviousCommand}" Width="44"/>
-          <Button Content="Play/Pause" Command="{Binding NowPlaying.ToggleCommand}" Width="110"/>
-          <Button Content="⏭" Command="{Binding NowPlaying.NextCommand}" Width="44"/>
-        </DockPanel>
-      </Border>
-
-      <!-- Page content -->
-      <ContentControl Content="{Binding CurrentTabViewModel}">
-        <ContentControl.DataTemplates>
+        <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
           
-          <DataTemplate DataType="{x:Type vm:RecentViewModel}">
-            <views:RecentView/>
-          </DataTemplate>
-          
-          <DataTemplate DataType="{x:Type vm:LibraryViewModel}">
-            <views:LibraryView/>
-          </DataTemplate>
-
-          <DataTemplate DataType="{x:Type vm:FavoritesViewModel}">
-            <views:FavoritesView/>
-          </DataTemplate>
-
-          <DataTemplate DataType="{x:Type vm:PlaylistsViewModel}">
-            <views:PlaylistsView/>
-          </DataTemplate>
-          
-          <DataTemplate DataType="{x:Type vm:UpNextViewModel}">
-            <views:UpNextView/>
-          </DataTemplate>
-          
-          <DataTemplate DataType="{x:Type vm:ProfileViewModel}">
-            <views:ProfileView/>
-          </DataTemplate>
-          
-        </ContentControl.DataTemplates>
-      </ContentControl>
-      
-    </DockPanel>
+          <Button Content="&#xF013;"
+                  Classes="IconCircle"
+                  FontFamily="{StaticResource FaLight}" 
+                  FontSize="18" 
+                  Foreground="{StaticResource BrushGold}"
+                  Background="Transparent"
+                  BorderThickness="2"
+                  BorderBrush="{StaticResource BrushGold}"/>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <!-- ====== END: Header ====== -->
     
-    <!-- Add-to-playlist overlay -->
-    <Border IsVisible="{Binding AddToPlaylist.IsOpen}"
-            Background="#AA000000"
-            ZIndex="999"
-            Padding="18">
+    <!-- ===== Main Content (with transition) ===== -->
+    <Grid Grid.Row="1" Classes="TabHost">
+      <Border Margin="0">
+        
+        <!-- Transition Presenter -->
+        <TransitioningContentControl  x:Name="TabPresenter" Content="{Binding CurrentTabViewModel}">
+          <TransitioningContentControl.PageTransition>
+            <CrossFade Duration="0:0:0.3"/>
+          </TransitioningContentControl.PageTransition>
 
-      <Border Background="#FF1E1E1E" CornerRadius="16" Padding="14" MaxWidth="520">
+          <!-- Views -->
+          <TransitioningContentControl.DataTemplates>
+
+            <DataTemplate DataType="{x:Type vm:RecentViewModel}">
+              <views:RecentView/>
+            </DataTemplate>
+
+            <DataTemplate DataType="{x:Type vm:LibraryViewModel}">
+              <views:LibraryView/>
+            </DataTemplate>
+
+            <DataTemplate DataType="{x:Type vm:FavoritesViewModel}">
+              <views:FavoritesView/>
+            </DataTemplate>
+
+            <DataTemplate DataType="{x:Type vm:PlaylistsViewModel}">
+              <views:PlaylistsView/>
+            </DataTemplate>
+
+            <DataTemplate DataType="{x:Type vm:UpNextViewModel}">
+              <views:UpNextView/>
+            </DataTemplate>
+
+            <DataTemplate DataType="{x:Type vm:ProfileViewModel}">
+              <views:ProfileView/>
+            </DataTemplate>
+
+          </TransitioningContentControl.DataTemplates>
+          
+        </TransitioningContentControl>
+      </Border>
+      
+      <!-- Bottom chrome floats ABOVE content -->
+      <StackPanel VerticalAlignment="Bottom"
+                  ZIndex="50"
+                  Spacing="0">
+        
+        <!-- ===== Mini Player (persistent) ===== -->
+        <Border Padding="4" 
+                Margin="0"
+                Background="#1E1E1E" 
+                CornerRadius="10,10,0,0" 
+                
+                BorderThickness="1"
+                BorderBrush="{StaticResource JpsGold}">
+          
+          <Grid RowDefinitions="Auto,Auto" RowSpacing="0">
+          
+            <DockPanel Grid.Row="0" LastChildFill="True" HorizontalAlignment="Stretch">
+              
+              <!-- Right-side controls -->
+              <StackPanel DockPanel.Dock="Right"
+                          Orientation="Horizontal"
+                          Spacing="6"
+                          VerticalAlignment="Center">
+                <Button Content="⏮"
+                        FontSize="20"
+                        Command="{Binding NowPlaying.PreviousCommand}"
+                        Classes="Ghost"/>
+
+                <Button Content="⏯"
+                        FontSize="32"
+                        Command="{Binding NowPlaying.ToggleCommand}"
+                        Classes="Ghost"/>
+
+                <Button Content="⏭"
+                        FontSize="20"
+                        Command="{Binding NowPlaying.NextCommand}"
+                        Classes="Ghost"/>
+              </StackPanel>
+              
+              <!-- Track Info & Open Player Button -->
+              <Button Background="Transparent"
+                      Command="{Binding OpenPlayerSheetCommand}"
+                      HorizontalAlignment="Stretch"
+                      HorizontalContentAlignment="Left"
+                      VerticalAlignment="Center">
+                <StackPanel>
+                  <TextBlock Text="{Binding NowPlaying.Title}" FontWeight="SemiBold"/>
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="{Binding NowPlaying.Subtitle}" Opacity="0.7" FontSize="12"/>
+                    <TextBlock Text="•" Opacity="0.5" FontSize="12"/>
+                    <TextBlock Text="{Binding NowPlaying.PositionText}" Opacity="0.7" FontSize="12"/>
+                  </StackPanel>
+                </StackPanel>
+              </Button>
+            </DockPanel>
+            
+            <!-- Row 1: progress/seek bar (full width) -->
+            <Slider Grid.Row="1"
+                    x:Name="MiniSeekSlider"
+                    Classes="MiniSeek"
+                    Margin="-4,-14,-4,-24"
+                    Minimum="0"
+                    Maximum="{Binding NowPlaying.DurationSeconds}"
+                    Value="{Binding NowPlaying.MiniSeekSeconds, Mode=TwoWay}"
+                    IsEnabled="{Binding NowPlaying.CanSeek}"/>
+
+          </Grid>
+        </Border>
+
+        <!-- ===== Bottom Navigation ===== -->
+        <Border Background="#CC0F0F0F" Padding="0">
+          
+          <Grid ColumnDefinitions="*,*,*,*,*" HorizontalAlignment="Stretch">
+            
+            <!-- Library -->
+            <RadioButton Grid.Column="0"
+                         Classes="BottomNav"
+                         GroupName="BottomNav"
+                         IsChecked="{Binding SelectedTab, Mode=TwoWay,
+                                   Converter={StaticResource EnumEquals},
+                                   ConverterParameter={x:Static vm:ShellTab.Library}}">
+              <StackPanel HorizontalAlignment="Stretch"  Spacing="2">
+                <TextBlock 
+                  HorizontalAlignment="Center" 
+                  FontFamily="{StaticResource FaLight}" 
+                  Text="&#xF002;" 
+                  FontSize="18" 
+                  Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+                <TextBlock 
+                  HorizontalAlignment="Center" 
+                  Text="Search" 
+                  FontSize="12" 
+                  FontWeight="Bold"
+                  Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+              </StackPanel>
+            </RadioButton>
+            
+            <!-- Playlists -->
+            <RadioButton Grid.Column="1"
+                         Classes="BottomNav"
+                         GroupName="BottomNav"
+                         IsChecked="{Binding SelectedTab, Mode=TwoWay,
+                                   Converter={StaticResource EnumEquals},
+                                   ConverterParameter={x:Static vm:ShellTab.Playlists}}">
+              <StackPanel HorizontalAlignment="Stretch"  Spacing="2">
+                <TextBlock 
+                  HorizontalAlignment="Center" 
+                  FontFamily="{StaticResource FaLight}" 
+                  Text="&#xF8A0;" 
+                  FontSize="18" 
+                  Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+                <TextBlock 
+                  HorizontalAlignment="Center" 
+                  Text="Playlists" 
+                  FontSize="12" 
+                  FontWeight="Bold"
+                  Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+              </StackPanel>
+            </RadioButton>
+            
+            <!-- Favorites -->
+            <RadioButton Grid.Column="2"
+                         Classes="BottomNav"
+                         GroupName="BottomNav"
+                         IsChecked="{Binding SelectedTab, Mode=TwoWay,
+                                   Converter={StaticResource EnumEquals},
+                                   ConverterParameter={x:Static vm:ShellTab.Favorites}}">
+              <StackPanel HorizontalAlignment="Stretch"  Spacing="2">
+                <TextBlock 
+                  HorizontalAlignment="Center" 
+                  FontFamily="{StaticResource FaSolid}" 
+                  Text="&#xF005;" 
+                  FontSize="18" 
+                  Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+                <TextBlock 
+                  HorizontalAlignment="Center" 
+                  Text="Favorites" 
+                  FontSize="12" 
+                  FontWeight="Bold"
+                  Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+              </StackPanel>
+            </RadioButton>
+
+            <!-- Recent -->
+            <RadioButton Grid.Column="3"
+                         Classes="BottomNav"
+                         GroupName="BottomNav"
+                         IsChecked="{Binding SelectedTab, Mode=TwoWay,
+                                   Converter={StaticResource EnumEquals},
+                                   ConverterParameter={x:Static vm:ShellTab.Recent}}">
+              <StackPanel HorizontalAlignment="Stretch"  Spacing="2">
+                <TextBlock 
+                  HorizontalAlignment="Center" 
+                  FontFamily="{StaticResource FaLight}" 
+                  Text="&#xF0E2;" 
+                  FontSize="18" 
+                  Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+                <TextBlock 
+                  HorizontalAlignment="Center" 
+                  Text="Recent" 
+                  FontSize="12" 
+                  FontWeight="Bold"
+                  Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+              </StackPanel>
+            </RadioButton>
+
+            <!-- Up Next -->
+            <RadioButton Grid.Column="4"
+                         Classes="BottomNav"
+                         GroupName="BottomNav"
+                         IsChecked="{Binding SelectedTab, Mode=TwoWay,
+                                   Converter={StaticResource EnumEquals},
+                                   ConverterParameter={x:Static vm:ShellTab.UpNext}}">
+              <StackPanel HorizontalAlignment="Stretch" Spacing="2">
+                <TextBlock 
+                  HorizontalAlignment="Center" 
+                  FontFamily="{StaticResource FaSolid}" 
+                  Text="&#xF8C9;" 
+                  FontSize="18" 
+                  Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+                <TextBlock 
+                  HorizontalAlignment="Center" 
+                  Text="Queue" 
+                  FontSize="12" 
+                  FontWeight="Bold"
+                  Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+              </StackPanel>
+            </RadioButton>
+          </Grid>
+        </Border>
+      </StackPanel>
+      
+    </Grid>
+    
+    <!-- ===== Player Bottom Sheet ===== -->
+    <Border Grid.Row="0"
+      Grid.RowSpan="2"
+      IsVisible="{Binding IsPlayerSheetPresented}"
+      Opacity="{Binding PlayerSheetBackdropOpacity}"
+      Background="#AA000000"
+      ZIndex="999"
+      HorizontalAlignment="Stretch"
+      VerticalAlignment="Stretch">
+
+      <Border.Transitions>
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.18"/>
+        </Transitions>
+      </Border.Transitions>
+
+      <Grid RowDefinitions="*,Auto">
+
+        <!-- tap backdrop to close -->
+        <Border Grid.Row="0"
+          Background="Transparent"
+          PointerPressed="OnPlayerBackdropPressed"/>
+
+        <!-- sheet -->
+        <Border Grid.Row="1"
+          RenderTransform="{Binding PlayerSheetTransform}"
+          Background="{StaticResource BrushSurface}"
+          CornerRadius="18,18,0,0"
+          Padding="0"
+          MinHeight="400">
+
+          <Border.Transitions>
+            <Transitions>
+              <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18"/>
+            </Transitions>
+          </Border.Transitions>
+
+          <Grid RowDefinitions="Auto,*" RowSpacing="10">
+            <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="5">
+              
+              <Button Grid.Column="0"
+                Content="&#xF107;"
+                FontFamily="{StaticResource FaRegular}"
+                FontSize="20"
+                Command="{Binding ClosePlayerSheetCommand}"
+                Width="42" Classes="Ghost"/>
+              <TextBlock Grid.Column="1"
+                Text="Now Playing" 
+                FontSize="16" 
+                FontWeight="SemiBold"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"/>
+              <Button Grid.Column="2"
+                Content="&#xF142;"
+                FontFamily="{StaticResource FaRegular}"
+                FontSize="20"
+                Width="42"
+                Classes="Ghost"
+                Command="{x:Null}">
+                <Button.Flyout>
+                  <MenuFlyout>
+                    <MenuItem Command="{x:Null}">
+                      <MenuItem.Header>
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                          <TextBlock FontFamily="{StaticResource FaLight}"
+                            Text="&#xF067;" FontSize="16"
+                            Foreground="{StaticResource BrushGold}"/>
+                          <TextBlock Text="Add to playlist"
+                            FontSize="14"
+                            Foreground="{StaticResource BrushText}"/>
+                        </StackPanel>
+                      </MenuItem.Header>
+                    </MenuItem>
+                    <MenuItem Command="{x:Null}">
+                      <MenuItem.Header>
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                          <TextBlock FontFamily="{StaticResource FaLight}"
+                            Text="&#xF005;" FontSize="16"
+                            Foreground="{StaticResource BrushGold}"/>
+                          <TextBlock Text="Add to favorites"
+                            FontSize="14"
+                            Foreground="{StaticResource BrushText}"/>
+                        </StackPanel>
+                      </MenuItem.Header>
+                    </MenuItem>
+                    <MenuItem Command="{x:Null}">
+                      <MenuItem.Header>
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                          <TextBlock FontFamily="{StaticResource FaLight}"
+                            Text="&#xF8C9;" FontSize="16"
+                            Foreground="{StaticResource BrushGold}"/>
+                          <TextBlock Text="Add to queue"
+                            FontSize="14"
+                            Foreground="{StaticResource BrushText}"/>
+                        </StackPanel>
+                      </MenuItem.Header>
+                    </MenuItem>
+                  </MenuFlyout>
+                </Button.Flyout>
+              </Button>
+              
+            </Grid>
+
+            <!-- Player as embedded content -->
+            <views:PlayerView Grid.Row="1"
+                              DataContext="{Binding PlayerSheet}"
+                              HorizontalAlignment="Stretch"
+                              VerticalAlignment="Stretch"/>
+          </Grid>
+        </Border>
+      </Grid>
+    </Border>
+    
+    <!-- ===== Add to playlist Bottom Sheet ===== -->
+    <Border Grid.Row="0"
+      Grid.RowSpan="2"
+      IsVisible="{Binding IsAddToPlaylistSheetPresented}"
+      Opacity="{Binding AddToPlaylistSheetBackdropOpacity}"
+      Background="#AA000000"
+      ZIndex="998"
+      HorizontalAlignment="Stretch"
+      VerticalAlignment="Stretch">
+
+      <Border.Transitions>
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.18"/>
+        </Transitions>
+      </Border.Transitions>
+
+      <Grid RowDefinitions="*,Auto">
+
+        <!-- tap backdrop to close -->
+        <Border Grid.Row="0"
+          Background="Transparent"
+          PointerPressed="OnAddToPlaylistBackdropPressed"/>
+
+        <!-- sheet -->
+        <Border Grid.Row="1"
+          RenderTransform="{Binding AddToPlaylistSheetTransform}"
+          Background="{StaticResource BrushSurface}"
+          CornerRadius="18,18,0,0"
+          Padding="14"
+          MinHeight="420">
+
+          <Border.Transitions>
+            <Transitions>
+              <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18"/>
+            </Transitions>
+          </Border.Transitions>
+
+          <StackPanel Spacing="10">
+
+            <DockPanel>
+              <TextBlock Text="Add to playlist" FontSize="16" FontWeight="SemiBold"/>
+              
+              <Button Content="✕"
+                DockPanel.Dock="Right"
+                Command="{Binding CloseAddToPlaylistSheetCommand}"
+                Width="42"
+                Classes="Ghost"/>
+            </DockPanel>
+
+            <TextBlock Text="{Binding AddToPlaylist.Track.Title}" FontWeight="SemiBold"/>
+            <TextBlock Text="{Binding AddToPlaylist.Track.Artist}" Opacity="0.7"/>
+
+            <TextBlock Text="{Binding AddToPlaylist.Error}"
+              Foreground="Red"
+              IsVisible="{Binding AddToPlaylist.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+            
+            <ListBox ItemsSource="{Binding AddToPlaylist.Items}">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <Border Padding="10" Margin="0,6" CornerRadius="12" Background="#10101010">
+                    <DockPanel>
+                      <Button DockPanel.Dock="Right"
+                              Width="90"
+                              Content="{Binding ActionText}"
+                              IsEnabled="{Binding !IsBusy}"
+                              Command="{Binding ToggleCommand}"/>
+                      <TextBlock Text="{Binding Playlist.Name}" FontWeight="SemiBold"/>
+                    </DockPanel>
+                  </Border>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </StackPanel>
+        </Border>
+      </Grid>
+    </Border>
+    
+    <!-- ===== AddToPlaylist MODAL (PlayerView only) ===== -->
+    <Border Grid.Row="0"
+            Grid.RowSpan="2"
+            Background="#AA000000"
+            ZIndex="1200"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch"
+            IsVisible="{Binding AddToPlaylist.IsModalOpen}"
+            PointerPressed="OnAddToPlaylistModalBackdropPressed">
+
+      <Border Width="340"
+              Background="{StaticResource BrushSurface}"
+              CornerRadius="14"
+              Padding="14"
+              HorizontalAlignment="Center"
+              VerticalAlignment="Center"
+              PointerPressed="OnModalCardPressed">
+        
         <StackPanel Spacing="10">
           <DockPanel>
-            <TextBlock Text="Add to playlist" FontSize="18" FontWeight="SemiBold"/>
-            <Button Content="✕" DockPanel.Dock="Right"
-                    Command="{Binding AddToPlaylist.CloseCommand}" Width="42"/>
+            <Grid ColumnDefinitions="*,Auto" Margin="5">
+              <TextBlock Grid.Column="0" Text="Add to playlist" VerticalAlignment="Center" FontSize="16" FontWeight="SemiBold"/>
+
+              <Button Grid.Column="1" Content="✕"
+                      DockPanel.Dock="Right"
+                      Command="{Binding AddToPlaylist.CloseCommand}"
+                      Width="42"
+                      Classes="Ghost"/>
+            </Grid>
           </DockPanel>
 
+          <!--
           <TextBlock Text="{Binding AddToPlaylist.Track.Title}" FontWeight="SemiBold"/>
           <TextBlock Text="{Binding AddToPlaylist.Track.Artist}" Opacity="0.7"/>
-
+          -->
           <TextBlock Text="{Binding AddToPlaylist.Error}"
                      Foreground="Red"
                      IsVisible="{Binding AddToPlaylist.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
 
-          <ListBox ItemsSource="{Binding AddToPlaylist.Playlists}">
+          <ListBox ItemsSource="{Binding AddToPlaylist.Items}" Background="{StaticResource BrushSurface}">
             <ListBox.ItemTemplate>
               <DataTemplate>
                 <Border Padding="10" Margin="0,6" CornerRadius="12" Background="#10101010">
                   <DockPanel>
                     <Button DockPanel.Dock="Right"
-                            Content="Add"
-                            Width="70"
-                            Command="{Binding $parent[ListBox].DataContext.AddToPlaylist.AddToCommand}"
-                            CommandParameter="{Binding}"/>
-                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                            Width="90"
+                            Content="{Binding ActionText}"
+                            IsEnabled="{Binding !IsBusy}"
+                            Command="{Binding ToggleCommand}"/>
+                    <TextBlock Text="{Binding Playlist.Name}" FontWeight="SemiBold"/>
                   </DockPanel>
                 </Border>
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
-
         </StackPanel>
       </Border>
     </Border>
     
+    <!-- ===== Create playlist Modal (centered) ===== -->
+    <Border Grid.Row="0"
+            Grid.RowSpan="2"
+            IsVisible="{Binding CreatePlaylist.IsOpen}"
+            Background="#AA000000"
+            ZIndex="1001"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch"
+            PointerPressed="OnCreatePlaylistBackdropPressed">
+
+      <Border Width="340"
+              MaxWidth="360"
+              Background="{StaticResource BrushSurface}"
+              CornerRadius="14"
+              Padding="14"
+              HorizontalAlignment="Center"
+              VerticalAlignment="Center"
+              PointerPressed="OnModalCardPressed">
+
+        <StackPanel Spacing="10">
+          <DockPanel>
+            <TextBlock Text="{Binding CreatePlaylist.HeaderText}" FontSize="16" FontWeight="SemiBold"/>
+            <Button Content="✕"
+                    DockPanel.Dock="Right"
+                    Command="{Binding CreatePlaylist.CloseCommand}"
+                    Width="42"
+                    Classes="Ghost"/>
+          </DockPanel>
+
+          <TextBox Watermark="Playlist name"
+                   Text="{Binding CreatePlaylist.Name, Mode=TwoWay}"/>
+
+          <TextBlock Text="{Binding CreatePlaylist.Error}"
+                     Foreground="Red"
+                     IsVisible="{Binding CreatePlaylist.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+            <Button Grid.Column="0"
+                    Content="Cancel"
+                    Classes="Ghost"
+                    Command="{Binding CreatePlaylist.CloseCommand}"/>
+            <Button Grid.Column="1"
+                    Content="Create"
+                    Command="{Binding CreatePlaylist.CreateCommand}"/>
+          </Grid>
+        </StackPanel>
+      </Border>
+    </Border>
+
   </Grid>
 </UserControl>

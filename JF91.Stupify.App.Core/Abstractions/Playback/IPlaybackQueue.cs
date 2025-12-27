@@ -7,12 +7,14 @@ namespace JF91.Stupify.App.Core.Abstractions.Playback;
 
 public interface IPlaybackQueue : INotifyPropertyChanged
 {
+    event EventHandler? QueueChanged;
+    
     IReadOnlyList<QueueItem> Items { get; }
     int CurrentIndex { get; }
     TrackDto? CurrentTrack { get; }
 
     bool ShuffleEnabled { get; }
-    RepeatMode RepeatMode { get; }
+    RepeatMode RepeatMode { get; set; }
 
     // Replace current queue and start playing at a given index
     Task PlayQueueAsync(IReadOnlyList<TrackDto> tracks, int startIndex, CancellationToken ct = default);
@@ -31,9 +33,13 @@ public interface IPlaybackQueue : INotifyPropertyChanged
 
     // Modes
     void ToggleShuffle();
+
+    void SetShuffleEnabled(bool enabled);
     void CycleRepeatMode();
     
+    bool ContainsTrack(int trackId);
     Task<bool> JumpToAsync(int index, CancellationToken ct = default);
+    void RemoveTrack(int trackId);
     void RemoveAt(int index);
     void Move(int fromIndex, int toIndex);
 }

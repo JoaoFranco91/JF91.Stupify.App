@@ -102,60 +102,61 @@
           ZIndex="999"
           HorizontalAlignment="Stretch"
           VerticalAlignment="Stretch">
-      <Grid>
-        <Button Background="Transparent"
+      <Grid RowDefinitions="*,Auto">
+        
+        <!-- Optional: backdrop click closes -->
+        <Button Grid.Row="0"
+                Background="Transparent"
                 BorderThickness="0"
-                Command="{Binding Search.CloseCommand}"
-                HorizontalAlignment="Stretch"
-                VerticalAlignment="Stretch"/>
-
-        <Border Background="#FF1E1E1E"
-                CornerRadius="16"
+                Command="{Binding Search.CloseCommand}"/>
+        
+        <!-- Sheet -->
+        <Border Grid.Row="1"
+                Background="{StaticResource BrushSurface}"
+                CornerRadius="18,18,0,0"
                 Padding="14"
-                MaxWidth="720"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center">
-          <StackPanel Spacing="10">
+                MinHeight="420">
+            <StackPanel Spacing="10">
 
-            <DockPanel>
-              <TextBlock Text="Search tracks" FontSize="18" FontWeight="SemiBold"/>
-              <Button Content="✕" DockPanel.Dock="Right"
-                      Command="{Binding Search.CloseCommand}" Width="42"/>
-            </DockPanel>
+              <DockPanel>
+                <TextBlock Text="Search tracks" FontSize="18" FontWeight="SemiBold"/>
+                <Button Content="✕" DockPanel.Dock="Right"
+                        Command="{Binding Search.CloseCommand}" Width="42"/>
+              </DockPanel>
 
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <TextBox Text="{Binding Search.Query}" Watermark="Search..." Width="420"/>
-              <Button Content="Search" Command="{Binding Search.SearchCommand}" Width="100"/>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBox Text="{Binding Search.Query}" Watermark="Search..." Width="420"/>
+                <Button Content="Search" Command="{Binding Search.SearchCommand}" Width="100"/>
+              </StackPanel>
+
+              <ProgressBar IsVisible="{Binding Search.IsBusy}" IsIndeterminate="True" Height="4"/>
+
+              <TextBlock Text="{Binding Search.Error}"
+                         Foreground="Red"
+                         IsVisible="{Binding Search.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+
+              <ListBox ItemsSource="{Binding Search.Results}" Height="420">
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <Border Padding="10" Margin="0,6" CornerRadius="12" Background="#10101010">
+                      <DockPanel>
+                        <Button DockPanel.Dock="Right"
+                                Content="Add"
+                                Width="70"
+                                Command="{Binding $parent[ListBox].DataContext.AddSelectedTrackCommand}"
+                                CommandParameter="{Binding}"/>
+                        <StackPanel>
+                          <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
+                          <TextBlock Text="{Binding Artist}" Opacity="0.7"/>
+                          <TextBlock Text="{Binding Album}" Opacity="0.6" FontSize="12"/>
+                        </StackPanel>
+                      </DockPanel>
+                    </Border>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+
             </StackPanel>
-
-            <ProgressBar IsVisible="{Binding Search.IsBusy}" IsIndeterminate="True" Height="4"/>
-
-            <TextBlock Text="{Binding Search.Error}"
-                       Foreground="Red"
-                       IsVisible="{Binding Search.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-
-            <ListBox ItemsSource="{Binding Search.Results}" Height="420">
-              <ListBox.ItemTemplate>
-                <DataTemplate>
-                  <Border Padding="10" Margin="0,6" CornerRadius="12" Background="#10101010">
-                    <DockPanel>
-                      <Button DockPanel.Dock="Right"
-                              Content="Add"
-                              Width="70"
-                              Command="{Binding $parent[ListBox].DataContext.AddSelectedTrackCommand}"
-                              CommandParameter="{Binding}"/>
-                      <StackPanel>
-                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
-                        <TextBlock Text="{Binding Artist}" Opacity="0.7"/>
-                        <TextBlock Text="{Binding Album}" Opacity="0.6" FontSize="12"/>
-                      </StackPanel>
-                    </DockPanel>
-                  </Border>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
-
-          </StackPanel>
         </Border>
       </Grid>
     </Border>

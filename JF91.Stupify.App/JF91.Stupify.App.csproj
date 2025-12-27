@@ -29,4 +29,8 @@
       <ProjectReference Include="..\JF91.Stupify.App.Infrastructure\JF91.Stupify.App.Infrastructure.csproj" />
       <ProjectReference Include="..\JF91.Stupify.App.Player\JF91.Stupify.App.Player.csproj" />
     </ItemGroup>
+
+    <ItemGroup>
+      <Folder Include="Assets\Icons\" />
+    </ItemGroup>
 </Project>

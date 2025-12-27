@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.Input;
 using JF91.Stupify.App.Core.Abstractions.Favorite;
 using JF91.Stupify.App.Core.Abstractions.Navigation;
 using JF91.Stupify.App.Core.Abstractions.Playback;
+using JF91.Stupify.App.Core.Abstractions.Playlist;
 using JF91.Stupify.App.Core.Abstractions.Track;
 using JF91.Stupify.App.Core.DTOs.Favorite;
 using JF91.Stupify.App.Core.DTOs.Track;
@@ -20,8 +21,10 @@ public sealed partial class FavoritesViewModel : ViewModelBase
     private readonly ITracksApi _tracks;
     private readonly INavigationService _nav;
     private readonly IPlayerViewModelFactory _playerFactory;
+    private readonly IPlaybackEngine _player;
     private readonly IPlaybackQueue _queue;
-    
+    private readonly IPlaylistTrackMembership _playlistTrackMembership;
+
     private readonly AddToPlaylistOverlayViewModel _addToPlaylist;
 
     public ObservableCollection<TrackRowViewModel> Items { get; } = new();
@@ -36,14 +39,18 @@ public sealed partial class FavoritesViewModel : ViewModelBase
         ITracksApi tracks,
         INavigationService nav,
         IPlayerViewModelFactory playerFactory,
+        IPlaybackEngine player,
         IPlaybackQueue queue,
+        IPlaylistTrackMembership playlistTrackMembership,
         AddToPlaylistOverlayViewModel addToPlaylist)
     {
         _favorites = favorites;
         _tracks = tracks;
         _nav = nav;
         _playerFactory = playerFactory;
+        _player = player;
         _queue = queue;
+        _playlistTrackMembership = playlistTrackMembership;
         _addToPlaylist = addToPlaylist;
     }
     
@@ -63,6 +70,9 @@ public sealed partial class FavoritesViewModel : ViewModelBase
 
         try
         {
+            foreach (var old in Items)
+                old.Dispose();
+            
             Items.Clear();
 
             var resp = await _favorites.ListAsync(new FavoriteListRequestDto
@@ -92,7 +102,7 @@ public sealed partial class FavoritesViewModel : ViewModelBase
                     DurationSeconds = f.DurationSeconds,
                 };
 
-                var row = new TrackRowViewModel(t, _favorites)
+                var row = new TrackRowViewModel(t, _favorites, _player, _queue, _playlistTrackMembership)
                 {
                     IsFavorite = true
                 };

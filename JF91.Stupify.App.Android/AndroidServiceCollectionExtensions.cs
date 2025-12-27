@@ -17,6 +17,7 @@ public static class AndroidServiceCollectionExtensions
     )
     {
         services.AddSingleton<ITokenStore>(_ => new AndroidTokenStore(context));
+        services.AddSingleton<IPlaybackSettingsStore>(_ => new AndroidPlaybackSettingsStore(context));
         services.AddSingleton<IDeviceInfo>(_ => new AndroidDeviceInfo(context));
         services.AddSingleton<IAudioOutput>(_ => new AndroidMediaPlayerAudioOutput(context));
 

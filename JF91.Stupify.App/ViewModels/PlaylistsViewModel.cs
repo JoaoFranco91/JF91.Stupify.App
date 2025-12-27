@@ -28,6 +28,7 @@ public sealed partial class PlaylistsViewModel : ViewModelBase
     private readonly INavigationService _nav;
     private readonly IPlayerViewModelFactory _playerFactory;
     private readonly IPlaylistsRefreshBus _refreshBus;
+    private readonly IMyPlaylistsState _myPlaylistsState;
 
     public ObservableCollection<PlaylistDto> Items { get; } = new();
     
@@ -64,6 +65,7 @@ public sealed partial class PlaylistsViewModel : ViewModelBase
         IPlayerViewModelFactory playerFactory,
         IServiceProvider sp,
         IPlaylistsRefreshBus  refreshBus,
+        IMyPlaylistsState  myPlaylistsState,
         PlaylistInvitesOverlayViewModel invites)
     {
         _session = session;
@@ -75,6 +77,7 @@ public sealed partial class PlaylistsViewModel : ViewModelBase
         _detailsFactory = () => sp.GetRequiredService<PlaylistDetailsViewModel>();
         
         _refreshBus = refreshBus;
+        _myPlaylistsState = myPlaylistsState;
         _refreshBus.RefreshRequested += OnRefreshRequestedAsync;
         _invites = invites;
     }
@@ -114,6 +117,8 @@ public sealed partial class PlaylistsViewModel : ViewModelBase
                 ApplyOwnershipFlags(p);
                 Items.Add(p);
             }
+            
+            _myPlaylistsState.Set(Items.Select(p => p.Id));
             
             var invites = await _playlists.GetMyInvitesAsync(ct);
             InviteCount = (invites.Success && invites.Data != null) ? invites.Data.Count : 0;
@@ -275,8 +280,7 @@ public sealed partial class PlaylistsViewModel : ViewModelBase
         catch (Exception ex) { Error = ex.Message; }
     }
     
-    partial void OnInviteCountChanged(int value)
-        => OnPropertyChanged(nameof(InvitesButtonText));
+    partial void OnInviteCountChanged(int value) => OnPropertyChanged(nameof(InvitesButtonText));
     
     public bool IsOwner(PlaylistDto p) => _session.CurrentUser != null && p.OwnerUserId == _session.CurrentUser.Id;
     

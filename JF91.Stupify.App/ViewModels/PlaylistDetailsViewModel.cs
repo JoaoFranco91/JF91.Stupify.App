@@ -24,7 +24,10 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
     private readonly IPlaylistsRefreshBus _refreshBus;
     private readonly ITracksApi _tracks;
     private readonly IFavoritesApi _favorites;
+    private readonly IPlaybackEngine _player;
     private readonly IPlaybackQueue _queue;
+    private readonly IMyPlaylistsState _myPlaylistsState;
+    private readonly IPlaylistTrackMembership _playlistTrackMembership;
     private readonly INavigationService _nav;
     private readonly IPlayerViewModelFactory _playerFactory;
     
@@ -52,7 +55,10 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
         IPlaylistsRefreshBus refreshBus,
         ITracksApi tracks,
         IFavoritesApi favorites,
+        IPlaybackEngine player,
         IPlaybackQueue queue,
+        IMyPlaylistsState  myPlaylistsState,
+        IPlaylistTrackMembership playlistTrackMembership,
         INavigationService nav,
         IPlayerViewModelFactory playerFactory,
         TrackSearchOverlayViewModel search,
@@ -63,7 +69,10 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
         _refreshBus = refreshBus;
         _tracks = tracks;
         _favorites = favorites;
+        _player = player;
         _queue = queue;
+        _myPlaylistsState = myPlaylistsState;
+        _playlistTrackMembership = playlistTrackMembership;
         _nav = nav;
         _playerFactory = playerFactory;
         _search = search;
@@ -100,7 +109,7 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
                 var tr = await _tracks.GetByIdAsync(id, ct);
                 if (tr.Success && tr.Data is not null)
                 {
-                    var row = new TrackRowViewModel(tr.Data, _favorites);
+                    var row = new TrackRowViewModel(tr.Data, _favorites, _player, _queue, _playlistTrackMembership);
                     Tracks.Add(row);
                     _ = row.LoadFavoriteAsync(ct);
                 }
@@ -164,6 +173,7 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
 
             await SaveOrderAsync(ct);
             await _refreshBus.RequestRefreshAsync();
+            await _playlistTrackMembership.RefreshAsync(_myPlaylistsState.PlaylistIds, ct);
         }
         catch (Exception ex)
         {
@@ -227,13 +237,14 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
                 return;
             }
 
-            var row = new TrackRowViewModel(tr.Data, _favorites) { IsFavorite = false };
+            var row = new TrackRowViewModel(tr.Data, _favorites, _player, _queue, _playlistTrackMembership) { IsFavorite = false };
             Tracks.Add(row);
             _ = row.LoadFavoriteAsync(ct);
 
             AddTrackIdText = "";
             await SaveOrderAsync(ct);
             await _refreshBus.RequestRefreshAsync();
+            await _playlistTrackMembership.RefreshAsync(_myPlaylistsState.PlaylistIds, ct);
         }
         catch (Exception ex)
         {
@@ -307,7 +318,7 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
             return;
         }
         
-        var optimisticRow = new TrackRowViewModel(track, _favorites);
+        var optimisticRow = new TrackRowViewModel(track, _favorites, _player, _queue, _playlistTrackMembership);
         Tracks.Add(optimisticRow);
         _ = optimisticRow.LoadFavoriteAsync(ct);
 
@@ -329,6 +340,7 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
 
             await SaveOrderAsync(ct);
             await _refreshBus.RequestRefreshAsync();
+            await _playlistTrackMembership.RefreshAsync(_myPlaylistsState.PlaylistIds, ct);
             _search.CloseOverlay();
         }
         catch (Exception ex)

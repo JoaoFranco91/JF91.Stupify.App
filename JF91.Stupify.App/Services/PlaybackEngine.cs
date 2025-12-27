@@ -18,6 +18,7 @@ public sealed class PlaybackEngine : ObservableObject, IPlaybackEngine, IDisposa
     private TrackDto? _current;
     private bool _isPlaying;
     private int _positionSeconds;
+    private int _suppressPlaybackEnded;
     
     private Exception? _lastError;
     public Exception? LastError => _lastError;
@@ -29,11 +30,13 @@ public sealed class PlaybackEngine : ObservableObject, IPlaybackEngine, IDisposa
     public event EventHandler? PlaybackStateChanged;
     public event EventHandler<int>? PositionChanged;
     public event EventHandler<Exception>? PlaybackFailed;
+    public event EventHandler? PlaybackEnded;
 
     public TrackDto? Current => _current;
     public bool IsPlaying => _isPlaying;
     public int PositionSeconds => _positionSeconds;
     public int DurationSeconds => _current?.DurationSeconds ?? 0;
+    public int? CurrentTrackId => Current?.Id;
     
     public PlaybackEngine(IAudioOutput audio, IStreamUrlBuilder urls, ITokenStore tokens)
     {
@@ -43,13 +46,19 @@ public sealed class PlaybackEngine : ObservableObject, IPlaybackEngine, IDisposa
 
         _audio.PlaybackEnded += (_, __) =>
         {
+            // If ended was triggered by our own stop/load, ignore it
+            if (Volatile.Read(ref _suppressPlaybackEnded) > 0)
+                return;
+
             ClearError();
-            
+
             _isPlaying = false;
             OnPropertyChanged(nameof(IsPlaying));
             PlaybackStateChanged?.Invoke(this, EventArgs.Empty);
 
             StopTicker();
+
+            PlaybackEnded?.Invoke(this, EventArgs.Empty);
         };
     }
 
@@ -60,6 +69,7 @@ public sealed class PlaybackEngine : ObservableObject, IPlaybackEngine, IDisposa
         _isPlaying = false;
 
         OnPropertyChanged(nameof(Current));
+        OnPropertyChanged(nameof(CurrentTrackId));
         OnPropertyChanged(nameof(PositionSeconds));
         OnPropertyChanged(nameof(IsPlaying));
         OnPropertyChanged(nameof(DurationSeconds));
@@ -84,14 +94,12 @@ public sealed class PlaybackEngine : ObservableObject, IPlaybackEngine, IDisposa
 
     public async Task PlayAsync(TrackDto track, CancellationToken ct = default)
     {
-        // If new track: reset to 0
-        if (_current?.Id != track.Id)
-        {
-            _current = track;
-            _positionSeconds = 0;
-        }
+        // Always treat PlayAsync as "start track from beginning"
+        _current = track;
+        _positionSeconds = 0;
 
         OnPropertyChanged(nameof(Current));
+        OnPropertyChanged(nameof(CurrentTrackId));
         OnPropertyChanged(nameof(PositionSeconds));
         TrackChanged?.Invoke(this, EventArgs.Empty);
 
@@ -99,7 +107,10 @@ public sealed class PlaybackEngine : ObservableObject, IPlaybackEngine, IDisposa
         {
             ClearError();
 
-            await LoadCurrentAsync(startPos: _positionSeconds, autoPlay: true, ct);
+            using (SuppressEndedScope())
+            {
+                await LoadCurrentAsync(startPos: 0, autoPlay: true, ct);
+            }
 
             _isPlaying = true;
             OnPropertyChanged(nameof(IsPlaying));
@@ -110,7 +121,6 @@ public sealed class PlaybackEngine : ObservableObject, IPlaybackEngine, IDisposa
         }
         catch (Exception ex)
         {
-            // ensure we stop ticking and reflect “not playing”
             _isPlaying = false;
             StopTicker();
             OnPropertyChanged(nameof(IsPlaying));
@@ -120,6 +130,36 @@ public sealed class PlaybackEngine : ObservableObject, IPlaybackEngine, IDisposa
             throw;
         }
     }
+    
+    public async Task PauseAsync(CancellationToken ct = default)
+    {
+        if (_current is null) return;
+
+        try
+        {
+            ClearError();
+
+            if (!_isPlaying) return;
+
+            await _audio.PauseAsync(ct);
+            _isPlaying = false;
+            StopTicker();
+
+            OnPropertyChanged(nameof(IsPlaying));
+            PlaybackStateChanged?.Invoke(this, EventArgs.Empty);
+        }
+        catch (Exception ex)
+        {
+            _isPlaying = false;
+            StopTicker();
+            OnPropertyChanged(nameof(IsPlaying));
+            PlaybackStateChanged?.Invoke(this, EventArgs.Empty);
+
+            SetError(ex);
+            throw;
+        }
+    }
+
 
     public async Task TogglePauseAsync(CancellationToken ct = default)
     {
@@ -186,7 +226,11 @@ public sealed class PlaybackEngine : ObservableObject, IPlaybackEngine, IDisposa
         {
             ClearError();
 
-            await _audio.StopAsync(ct);
+            using (SuppressEndedScope())
+            {
+                await _audio.StopAsync(ct);
+            }
+
             _isPlaying = false;
             StopTicker();
 
@@ -298,5 +342,18 @@ public sealed class PlaybackEngine : ObservableObject, IPlaybackEngine, IDisposa
         if (_lastError is null) return;
         _lastError = null;
         OnPropertyChanged(nameof(LastError));
+    }
+    
+    private IDisposable SuppressEndedScope()
+    {
+        Interlocked.Increment(ref _suppressPlaybackEnded);
+        return new ActionOnDispose(() => Interlocked.Decrement(ref _suppressPlaybackEnded));
+    }
+
+    private sealed class ActionOnDispose : IDisposable
+    {
+        private readonly Action _action;
+        public ActionOnDispose(Action action) => _action = action;
+        public void Dispose() => _action();
     }
 }

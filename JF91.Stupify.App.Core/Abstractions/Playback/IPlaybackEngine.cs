@@ -12,6 +12,7 @@ public interface IPlaybackEngine : INotifyPropertyChanged
     Exception? LastError { get; }
     
     Task PlayAsync(TrackDto track, CancellationToken ct = default);
+    Task PauseAsync(CancellationToken ct = default);
     Task TogglePauseAsync(CancellationToken ct = default);
     Task SetCurrentAsync(TrackDto track, int positionSeconds);
     
@@ -25,4 +26,6 @@ public interface IPlaybackEngine : INotifyPropertyChanged
     // Raised when position changes (tick/seek)
     event EventHandler<int>? PositionChanged;
     event EventHandler<Exception>? PlaybackFailed;
+    event EventHandler? PlaybackEnded;
+
 }

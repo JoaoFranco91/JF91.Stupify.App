@@ -15,24 +15,44 @@ namespace JF91.Stupify.App.Services;
 public sealed partial class PlaybackQueue : ObservableObject, IPlaybackQueue
 {
     private readonly IPlaybackEngine _engine;
+    private readonly IPlaybackSettings _settings;
     private readonly Random _rng = new();
 
+    public event EventHandler? QueueChanged;
     private readonly ObservableCollection<QueueItem> _items = new();
     private List<int>? _shuffledOrder; // stores indices into _items
+    private int _autoAdvanceInFlight;
 
     [ObservableProperty] private int _currentIndex = -1;
     [ObservableProperty] private bool _shuffleEnabled;
     [ObservableProperty] private RepeatMode _repeatMode = RepeatMode.Off;
 
-    public PlaybackQueue(IPlaybackEngine engine)
+    public PlaybackQueue(IPlaybackEngine engine, IPlaybackSettings settings)
     {
         _engine = engine;
+        _settings = settings;
+
+        // When queue changes, notify listeners (Library/Playlists rows, etc)
+        _items.CollectionChanged += (_, __) => QueueChanged?.Invoke(this, EventArgs.Empty);
 
         // If engine fails mid-track, queue state remains; UI can show retry.
         // Optionally: auto-advance on PlaybackEnded (if you already expose it).
         _engine.TrackChanged += (_, __) =>
         {
             OnPropertyChanged(nameof(CurrentTrack));
+        };
+        
+        // ✅ AUTO-ADVANCE when a track ends
+        _engine.PlaybackEnded += (_, __) =>
+        {
+            // If user requested "End of track", consume it here and DO NOT auto-advance.
+            if (_settings.SleepTimer == SleepTimerOption.EndOfTrack)
+            {
+                _settings.SleepTimer = SleepTimerOption.Off;
+                return;
+            }
+
+            _ = AutoAdvanceAsync();
         };
     }
 
@@ -166,6 +186,14 @@ public sealed partial class PlaybackQueue : ObservableObject, IPlaybackQueue
             _ => RepeatMode.Off
         };
     }
+    
+    public void SetShuffleEnabled(bool enabled)
+    {
+        if (ShuffleEnabled == enabled) return;
+        ShuffleEnabled = enabled;
+        _shuffledOrder = null;
+        RebuildShuffleIfNeeded();
+    }
 
     private void RebuildShuffleIfNeeded()
     {
@@ -246,6 +274,9 @@ public sealed partial class PlaybackQueue : ObservableObject, IPlaybackQueue
         return RepeatMode == RepeatMode.All ? _items.Count - 1 : -1;
     }
     
+    public bool ContainsTrack(int trackId)
+        => _items.Any(x => x.Track.Id == trackId);
+    
     public async Task<bool> JumpToAsync(int index, CancellationToken ct = default)
     {
         if (_items.Count == 0) return false;
@@ -256,6 +287,22 @@ public sealed partial class PlaybackQueue : ObservableObject, IPlaybackQueue
 
         await _engine.PlayAsync(_items[CurrentIndex].Track, ct);
         return true;
+    }
+    
+    public void RemoveTrack(int trackId)
+    {
+        var idx = -1;
+        for (int i = 0; i < _items.Count; i++)
+        {
+            if (_items[i].Track.Id == trackId)
+            {
+                idx = i;
+                break;
+            }
+        }
+
+        if (idx >= 0)
+            RemoveAt(idx); // uses your safe logic
     }
 
     public void RemoveAt(int index)
@@ -310,5 +357,49 @@ public sealed partial class PlaybackQueue : ObservableObject, IPlaybackQueue
 
         OnPropertyChanged(nameof(Items));
         OnPropertyChanged(nameof(CurrentTrack));
+    }
+    
+    private async Task AutoAdvanceAsync()
+    {
+        // prevent re-entrancy (some audio backends may fire ended more than once)
+        if (Interlocked.Exchange(ref _autoAdvanceInFlight, 1) == 1)
+            return;
+
+        try
+        {
+            if (_items.Count == 0 || CurrentIndex < 0)
+                return;
+
+            // RepeatOne => replay same track
+            if (RepeatMode == RepeatMode.One)
+            {
+                var cur = CurrentTrack;
+                if (cur is null) return;
+
+                await _engine.PlayAsync(cur);
+                return;
+            }
+
+            // RepeatAll / Off => move next (respect shuffle)
+            var nextIndex = GetNextIndex();
+            if (nextIndex < 0)
+            {
+                // End reached and RepeatMode.Off => stop here (already ended)
+                return;
+            }
+
+            CurrentIndex = nextIndex;
+            OnPropertyChanged(nameof(CurrentTrack));
+
+            await _engine.PlayAsync(_items[CurrentIndex].Track);
+        }
+        catch
+        {
+            // swallow: auto-advance should never crash UI; your PlayerViewModel will show errors if playback fails
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _autoAdvanceInFlight, 0);
+        }
     }
 }

@@ -19,6 +19,10 @@
       </Border>
 
       <ProgressBar IsVisible="{Binding IsBusy}" IsIndeterminate="True" Height="4"/>
+      
+      <Button Content="Logout"
+              Classes="Ghost"
+              Command="{Binding LogoutCommand}" />
 
       <!-- Profile info -->
       <Border Background="#10101010" CornerRadius="12" Padding="12">

@@ -29,13 +29,20 @@ public sealed partial class NowPlayingViewModel : ObservableObject
             {
                 if (e.PropertyName == nameof(IPlaybackEngine.Current) ||
                     e.PropertyName == nameof(IPlaybackEngine.IsPlaying) ||
-                    e.PropertyName == nameof(IPlaybackEngine.PositionSeconds))
+                    e.PropertyName == nameof(IPlaybackEngine.PositionSeconds)||
+                    e.PropertyName == nameof(IPlaybackEngine.DurationSeconds))
                 {
                     OnPropertyChanged(nameof(Title));
                     OnPropertyChanged(nameof(Subtitle));
                     OnPropertyChanged(nameof(HasTrack));
                     OnPropertyChanged(nameof(PositionText));
                     OnPropertyChanged(nameof(IsPlaying));
+                    
+                    OnPropertyChanged(nameof(DurationSeconds));
+                    OnPropertyChanged(nameof(PositionSeconds));
+                    OnPropertyChanged(nameof(CanSeek));
+
+                    SyncMiniSeekFromEngine();
                 }
             };
         }
@@ -48,9 +55,20 @@ public sealed partial class NowPlayingViewModel : ObservableObject
     public string Subtitle
         => _player.Current is null
             ? "Pick a track"
-            : $"{_player.Current.Artist} • {_player.Current.Album}";
+            : $"{_player.Current.Artist}";
 
     public string PositionText => FormatTime(_player.PositionSeconds);
+    
+    // --- Mini-player seek state ---
+    private bool _isMiniSeeking;
+
+    [ObservableProperty]
+    private int _miniSeekSeconds;
+
+    public int DurationSeconds => _player.DurationSeconds;
+    public int PositionSeconds => _player.PositionSeconds;
+
+    public bool CanSeek => DurationSeconds > 0;
 
     [RelayCommand]
     private async Task ToggleAsync()
@@ -59,17 +77,18 @@ public sealed partial class NowPlayingViewModel : ObservableObject
         await _player.TogglePauseAsync();
     }
 
+    // OBSOLETE: Remove once it's possible
     [RelayCommand]
     private void OpenPlayer()
     {
-        var t = _player.Current;
-        if (t is null) return;
-
-        var vm = _playerFactory.Create(t);
-        _nav.NavigateTo(vm);
+        // var t = _player.Current;
+        // if (t is null) return;
+        //
+        // var vm = _playerFactory.Create(t);
+        // _nav.NavigateTo(vm);
 
         // optional: ensure vm loads fav state etc even if already playing
-        vm.SetTrack(t);
+        //vm.SetTrack(t);
     }
     
     [RelayCommand] private async Task NextAsync() => await _queue.NextAsync();
@@ -80,5 +99,34 @@ public sealed partial class NowPlayingViewModel : ObservableObject
         sec = Math.Max(0, sec);
         var ts = TimeSpan.FromSeconds(sec);
         return ts.Hours > 0 ? ts.ToString(@"h\:mm\:ss") : ts.ToString(@"m\:ss");
+    }
+    
+    // Keep mini slider updated while playing (unless user is dragging)
+    private void SyncMiniSeekFromEngine()
+    {
+        if (_isMiniSeeking) return;
+        MiniSeekSeconds = PositionSeconds;
+    }
+
+    // Called by view when user begins dragging
+    public void BeginMiniSeek()
+    {
+        _isMiniSeeking = true;
+        MiniSeekSeconds = PositionSeconds;
+    }
+
+    // Called by view when user releases slider (or clicks)
+    public async Task CommitMiniSeekAsync()
+    {
+        if (!_isMiniSeeking) return;
+        _isMiniSeeking = false;
+
+        if (!CanSeek) return;
+
+        // clamp
+        var next = Math.Max(0, Math.Min(MiniSeekSeconds, DurationSeconds));
+        MiniSeekSeconds = next;
+
+        await _player.SeekAsync(next);
     }
 }

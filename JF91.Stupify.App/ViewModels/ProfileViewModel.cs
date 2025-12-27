@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using JF91.Stupify.App.Core.Abstractions.Auth;
+using JF91.Stupify.App.Core.Abstractions.Navigation;
 using JF91.Stupify.App.Core.DTOs.Account;
 using JF91.Stupify.App.Services;
 
@@ -13,6 +14,7 @@ public sealed partial class ProfileViewModel : ViewModelBase
 {
     private readonly AuthSession _session;
     private readonly IAuthApi _auth;
+    private readonly INavigationService _nav;
 
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private string? _error;
@@ -34,10 +36,11 @@ public sealed partial class ProfileViewModel : ViewModelBase
     partial void OnErrorChanged(string? value) => OnPropertyChanged(nameof(HasError));
     partial void OnSuccessChanged(string? value) => OnPropertyChanged(nameof(HasSuccess));
 
-    public ProfileViewModel(AuthSession session, IAuthApi auth)
+    public ProfileViewModel(AuthSession session, IAuthApi auth, INavigationService nav)
     {
         _session = session;
         _auth = auth;
+        _nav = nav;
     }
 
     public async Task EnsureLoadedAsync(CancellationToken ct = default)
@@ -150,5 +153,12 @@ public sealed partial class ProfileViewModel : ViewModelBase
         }
         catch (Exception ex) { Error = ex.Message; }
         finally { IsBusy = false; }
+    }
+    
+    [RelayCommand]
+    private async Task LogoutAsync()
+    {
+        await _session.LogoutAsync();
+        _nav.NavigateTo<LoginViewModel>();
     }
 }

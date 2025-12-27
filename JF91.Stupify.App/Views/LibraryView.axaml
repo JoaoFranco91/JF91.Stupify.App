@@ -3,54 +3,202 @@
              xmlns:vm="clr-namespace:JF91.Stupify.App.ViewModels"
              x:Class="JF91.Stupify.App.Views.LibraryView"
              x:DataType="vm:LibraryViewModel"
-             x:CompileBindings="False">
-    <DockPanel LastChildFill="True" Margin="12">
+             x:CompileBindings="False"
+             Margin="0" Padding="0">
+    <DockPanel LastChildFill="True" Margin="0" Background="{StaticResource BrushSurface}" >
 
-        <StackPanel DockPanel.Dock="Top" Spacing="8">
-            <TextBox Text="{Binding Query}" Watermark="Search title / artist / album"/>
-            <Button Content="Search" Command="{Binding LoadCommand}" Height="42"/>
+        <StackPanel DockPanel.Dock="Top" Spacing="8" HorizontalAlignment="Stretch" Margin="0,0,0, 15">
+            <Grid>
+                <!-- The textbox -->
+                <TextBox Classes="SearchBox"
+                         Text="{Binding Query}"
+                         Watermark="What do you want to listen to?"
+                         HorizontalAlignment="Stretch">
+                    <TextBox.KeyBindings>
+                        <KeyBinding Gesture="Enter" Command="{Binding LoadCommand}"/>
+                    </TextBox.KeyBindings>
+                </TextBox>
+
+
+                <!-- The icon (overlay, inside the box) -->
+                <TextBlock Text="&#xF002;"
+                           FontFamily="{StaticResource FaRegular}"
+                           FontSize="22"
+                           IsHitTestVisible="False"
+                           HorizontalAlignment="Left"
+                           VerticalAlignment="Center"
+                           Foreground="{StaticResource BrushSurface}"
+                           Margin="14,0,0,0"/>
+            </Grid>
             <ProgressBar IsVisible="{Binding IsLoading}" IsIndeterminate="True"/>
             <TextBlock Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                        Foreground="Red"/>
         </StackPanel>
 
-        <ListBox ItemsSource="{Binding Items}">
-            <ListBox ItemsSource="{Binding Items}">
+        <Grid RowDefinitions="*,Auto">
+            <ListBox x:Name="TracksListBox" 
+                     Grid.Row="0"
+                     ItemsSource="{Binding Items}" 
+                     SelectedItem="{Binding SelectedItem, Mode=TwoWay}"
+                     Background="{StaticResource BrushSurface}"
+                     Padding="0"
+                     Margin="0"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                 <ListBox.ItemTemplate>
                     <DataTemplate>
-                        <Border Padding="10" Margin="0,6" CornerRadius="10" Background="#10101010">
-                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="8">
+                        <Border Padding="0" 
+                                Margin="0,0,0,0" 
+                                CornerRadius="0" 
+                                PointerPressed="OnRowPointerPressed"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Stretch"
+                                Background="{Binding IsPlaying, Converter={StaticResource PlayingRowBackgroundConverter}}">
+                            <Border Margin="10">
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="*" ColumnSpacing="10" RowSpacing="0" Margin="0">
+                                    <!-- Title -->
+                                    <StackPanel Grid.Row="0" Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0">
+                                        <TextBlock Text="{Binding Track.Title}" FontWeight="SemiBold">
+                                            <TextBlock.Foreground>
+                                                <MultiBinding Converter="{StaticResource PlayingTrackToBrush}">
+                                                    <!-- current playing id -->
+                                                    <Binding Path="$parent[ListBox].DataContext.Player.CurrentTrackId"/>
+                                                    <!-- row id -->
+                                                    <Binding Path="Track.Id"/>
+                                                </MultiBinding>
+                                            </TextBlock.Foreground>
+                                        </TextBlock>
+                                        <TextBlock Text="{Binding Track.Artist}" Opacity="0.7">
+                                            <TextBlock.Foreground>
+                                                <MultiBinding Converter="{StaticResource PlayingTrackToBrush}">
+                                                    <!-- current playing id -->
+                                                    <Binding Path="$parent[ListBox].DataContext.Player.CurrentTrackId"/>
+                                                    <!-- row id -->
+                                                    <Binding Path="Track.Id"/>
+                                                </MultiBinding>
+                                            </TextBlock.Foreground>
+                                        </TextBlock>
+                                    </StackPanel>
 
-                                <!-- Title -->
-                                <StackPanel Grid.Row="0" Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="{Binding Track.Title}" FontWeight="SemiBold"/>
-                                    <TextBlock Text="{Binding Track.Artist}" Opacity="0.7"/>
-                                </StackPanel>
+                                    <!-- Right icons -->
+                                    <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Grid ColumnDefinitions="18,18,18" 
+                                              ColumnSpacing="10" 
+                                              RowSpacing="0" 
+                                              VerticalAlignment="Center"
+                                              Margin="0,0,10,0">
+                                            
+                                            <!-- In playlist -->
+                                            <TextBlock Grid.Column="0" IsVisible="{Binding IsInAnyPlaylist}"
+                                               FontFamily="{StaticResource FaLight}"
+                                               Text="&#xF8A0;" 
+                                               FontSize="16"
+                                               Margin="0,1,0,0"
+                                               Opacity="0.7"
+                                               Foreground="{StaticResource BrushGold}"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center"/>
 
-                                <!-- Right icons -->
-                                <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                                    <Button Content="➕"
-                                            Width="44" Height="36"
-                                            Command="{Binding $parent[ListBox].DataContext.AddToPlaylistCommand}"
-                                            CommandParameter="{Binding}"/>
-                                    <Button Content="★"
-                                            Width="44" Height="36"
-                                            Command="{Binding ToggleFavoriteCommand}"/>
-                                </StackPanel>
+                                            <!-- Favorite -->
+                                            <TextBlock Grid.Column="1" IsVisible="{Binding IsFavorite}"
+                                               FontFamily="{StaticResource FaSolid}"
+                                               Text="&#xF005;"  
+                                               FontSize="16"
+                                               Opacity="0.7"
+                                               Foreground="{StaticResource BrushGold}"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center"/>
 
-                                <!-- Play -->
-                                <Button Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2"
-                                        Content="Play"
-                                        Height="38"
-                                        Command="{Binding $parent[ListBox].DataContext.PlayCommand}"
-                                        CommandParameter="{Binding}"/>
-                            </Grid>
+                                            <!-- In queue -->
+                                            <TextBlock Grid.Column="2" IsVisible="{Binding IsInQueue}"
+                                               FontFamily="{StaticResource FaSolid}"
+                                               Text="&#xF8C9;"  
+                                               FontSize="16"
+                                               Opacity="0.7"
+                                               Foreground="{StaticResource BrushGold}"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center"/>
+                                        </Grid>
+                                        
+                                        <Button Classes="IconCircle"
+                                                Background="Transparent"
+                                                BorderBrush="Transparent"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Stretch"
+                                                Command="{x:Null}">
+                                            <TextBlock FontFamily="{StaticResource FaLight}" Text="&#xF142;" FontSize="20"/>
+                                            <Button.Flyout>
+                                                <MenuFlyout>
+                                                    <MenuItem Command="{Binding $parent[ListBox].DataContext.AddToPlaylistCommand}"
+                                                              CommandParameter="{Binding}">
+                                                        <MenuItem.Header>
+                                                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                                                <!-- FA icon -->
+                                                                <TextBlock FontFamily="{StaticResource FaLight}"
+                                                                           Text="&#xF067;"
+                                                                           FontSize="16"
+                                                                           Foreground="{StaticResource BrushGold}"/>
+
+                                                                <!-- Normal text -->
+                                                                <TextBlock Text="Add to playlist"
+                                                                           FontSize="14"
+                                                                           Foreground="{StaticResource BrushText}"/>
+                                                            </StackPanel>
+                                                        </MenuItem.Header>
+                                                    </MenuItem>
+                                                    <MenuItem Command="{Binding ToggleFavoriteCommand}">
+                                                        <MenuItem.Header>
+                                                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                                                <!-- FA icon -->
+                                                                <TextBlock FontFamily="{Binding FavoriteIconFont}"
+                                                                           Text="&#xF005;"
+                                                                           FontSize="16"
+                                                                           Foreground="{StaticResource BrushGold}"/>
+
+                                                                <!-- Normal text -->
+                                                                <TextBlock Text="{Binding FavoriteMenuText}"
+                                                                           FontSize="14"
+                                                                           Foreground="{StaticResource BrushText}"/>
+                                                            </StackPanel>
+                                                        </MenuItem.Header>
+                                                    </MenuItem>
+                                                    <MenuItem Command="{Binding ToggleQueueCommand}">
+                                                        <MenuItem.Header>
+                                                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                                                <!-- FA icon -->
+                                                                <TextBlock FontFamily="{Binding QueueIconFont}"
+                                                                           Text="&#xF8C9;"
+                                                                           FontSize="16"
+                                                                           Foreground="{StaticResource BrushGold}"/>
+
+                                                                <!-- Dynamic text -->
+                                                                <TextBlock Text="{Binding QueueMenuText}"
+                                                                           FontSize="14"
+                                                                           Foreground="{StaticResource BrushText}"/>
+                                                            </StackPanel>
+                                                        </MenuItem.Header>
+                                                    </MenuItem>
+
+                                                </MenuFlyout>
+                                            </Button.Flyout>
+                                        </Button>
+
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
                         </Border>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
-
-        </ListBox>
-
+            
+            <ProgressBar Grid.Row="1"
+                Margin="0,0,0,0"
+                IsIndeterminate="True"
+                IsVisible="{Binding IsLoadingMore}">
+                <ProgressBar.RenderTransform>
+                    <TranslateTransform Y="-140"></TranslateTransform>
+                </ProgressBar.RenderTransform>
+            </ProgressBar>
+        </Grid>
     </DockPanel>
 </UserControl>

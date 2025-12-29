@@ -1,8 +1,9 @@
 ﻿using JF91.Stupify.App.Core.Abstractions.Auth;
 using JF91.Stupify.App.Core.Abstractions.Navigation;
-using JF91.Stupify.App.Core.Abstractions.Platform;
 using JF91.Stupify.App.Core.Abstractions.Playback;
 using JF91.Stupify.App.Core.Abstractions.Playlist;
+using JF91.Stupify.App.Core.Abstractions.Sharing;
+using JF91.Stupify.App.Core.Abstractions.Shell;
 using JF91.Stupify.App.Dev;
 using JF91.Stupify.App.Infrastructure.Extensions;
 using JF91.Stupify.App.Infrastructure.Models;
@@ -47,6 +48,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<LoginViewModel>();
         services.AddTransient<CreateAccountViewModel>();
         services.AddSingleton<ShellViewModel>();
+        services.AddSingleton<IShellNavigator>(sp => sp.GetRequiredService<ShellViewModel>());
         services.AddTransient<LibraryViewModel>();
         services.AddTransient<FavoritesViewModel>();
         services.AddTransient<PlaylistsViewModel>();
@@ -57,6 +59,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<RecentViewModel>();
         services.AddTransient<UpNextViewModel>();
         services.AddTransient<ProfileViewModel>();
+        services.AddTransient<TrackDetailsViewModel>();
         
         services.AddSingleton<AddToPlaylistOverlayViewModel>();
         services.AddSingleton<CreatePlaylistOverlayViewModel>();
@@ -67,6 +70,10 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IPlayerSheetActions, PlayerSheetActions>();
         services.AddSingleton<IPlaybackSettings, PlaybackSettings>();
         services.AddSingleton<PlaybackSettingsSync>();
+        
+        services.AddSingleton<IDeepLinkState, DeepLinkState>();
+        services.AddSingleton<IDeepLinkRouter, DeepLinkRouter>();
+        services.AddSingleton<IDeepLinkInbox, DeepLinkInbox>();
 
         return services;
     }

@@ -6,33 +6,30 @@
              x:DataType="vm:PlaylistsViewModel"
              x:CompileBindings="False">
 
-  <Grid Margin="16" RowDefinitions="Auto,*">
-
-    <!-- Header -->
-    <DockPanel Grid.Row="0" Margin="0,0,0,12">
-      <Button Content="← Back"
-              IsVisible="{Binding IsDetailsOpen}"
-              Command="{Binding BackToListCommand}"
-              Height="34"/>
-
-      <TextBlock Text="Playlists" FontSize="20" FontWeight="SemiBold"
-                 Margin="10,0,0,0" VerticalAlignment="Center"/>
-
-      <Button DockPanel.Dock="Right"
-              Content="Refresh"
-              Command="{Binding LoadCommand}"
-              Height="34"/>
-      
-      <Button DockPanel.Dock="Right"
-              Content="{Binding InvitesButtonText}"
-              Command="{Binding OpenInvitesCommand}"
-              Height="34"
-              Margin="8,0,0,0"/>
-
-    </DockPanel>
+  <DockPanel LastChildFill="True" Margin="0" Background="{StaticResource BrushSurface}" >
+    
+    <StackPanel DockPanel.Dock="Top" Spacing="8" HorizontalAlignment="Stretch" Margin="0,0,0, 15">
+      <Grid ColumnDefinitions="*,Auto,Auto">
+          <TextBlock Grid.Column="0" Text="Playlists" FontSize="20" FontWeight="SemiBold"
+                     Margin="10,0,0,0" VerticalAlignment="Center"/>
+          
+          <Button Grid.Column="1"
+                  Classes="IconCircle"
+                  Content="&#xF2F1;"
+                  FontFamily="{StaticResource FaRegular}"
+                  FontSize="22"
+                  Command="{Binding LoadCommand}"/>
+        
+          <Button Grid.Column="2"
+                  Content="{Binding InvitesButtonText}"
+                  Command="{Binding OpenInvitesCommand}"
+                  Height="34"
+                  Margin="8,0,0,0"/>
+      </Grid>
+    </StackPanel>
 
     <!-- Body -->
-    <Grid Grid.Row="1">
+    <Grid HorizontalAlignment="Stretch">
       <!-- Error -->
       <Border IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
               Background="#33FF0000" CornerRadius="10" Padding="10" Margin="0,0,0,10"
@@ -42,81 +39,67 @@
 
       <ProgressBar IsVisible="{Binding IsLoading}" IsIndeterminate="True" Height="4"/>
 
-      <ContentControl Margin="0,14,0,0"
-                      Content="{Binding CurrentContent}">
-        <ContentControl.DataTemplates>
+      <StackPanel Margin="0,14,0,0" Spacing="10">
 
-          <!-- List template -->
-          <DataTemplate DataType="{x:Type vm:PlaylistsViewModel}">
-            <StackPanel Spacing="10">
+        <!-- Create -->
+        <Border Padding="12" CornerRadius="12" Background="#10101010">
+          <StackPanel Spacing="8">
+            <TextBlock Text="Create playlist" FontWeight="SemiBold"/>
+            <TextBox Text="{Binding NewName}" Watermark="Name"/>
+            <TextBox Text="{Binding NewDescription}" Watermark="Description (optional)"/>
+            <CheckBox Content="Public" IsChecked="{Binding NewIsPublic}"/>
+            <Button Content="Create" Command="{Binding CreateCommand}" Height="40"/>
+          </StackPanel>
+        </Border>
 
-              <!-- Create -->
-              <Border Padding="12" CornerRadius="12" Background="#10101010">
-                <StackPanel Spacing="8">
-                  <TextBlock Text="Create playlist" FontWeight="SemiBold"/>
-                  <TextBox Text="{Binding NewName}" Watermark="Name"/>
-                  <TextBox Text="{Binding NewDescription}" Watermark="Description (optional)"/>
-                  <CheckBox Content="Public" IsChecked="{Binding NewIsPublic}"/>
-                  <Button Content="Create" Command="{Binding CreateCommand}" Height="40"/>
-                </StackPanel>
+        <!-- Filter -->
+        <CheckBox Content="Show public only"
+                  IsChecked="{Binding ShowPublicOnly}" />
+
+        <ListBox ItemsSource="{Binding FilteredItems}"
+                 Background="{StaticResource BrushSurface}"
+                 Padding="0"
+                 Margin="0">
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <Border Padding="12" Margin="0,6" CornerRadius="12" Background="#10101010">
+                <DockPanel>
+                  <StackPanel DockPanel.Dock="Right" Spacing="6">
+                    <Button Content="Open"
+                            Width="80"
+                            Command="{Binding $parent[ListBox].DataContext.OpenCommand}"
+                            CommandParameter="{Binding}"/>
+
+                    <Button Content="Delete"
+                            IsVisible="{Binding IsOwnedByMe}"
+                            Command="{Binding $parent[ListBox].DataContext.DeleteCommand}"
+                            CommandParameter="{Binding}"
+                            Width="80"/>
+
+                    <Button Content="Leave"
+                            IsVisible="{Binding IsJoined}"
+                            Command="{Binding $parent[ListBox].DataContext.LeaveCommand}"
+                            CommandParameter="{Binding}"
+                            Width="80"/>
+                  </StackPanel>
+
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding Description}" Opacity="0.7" FontSize="12"/>
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                      <TextBlock Text="{Binding TrackCount, StringFormat=Tracks: {0}}" Opacity="0.6" FontSize="12"/>
+                    </StackPanel>
+                  </StackPanel>
+
+                </DockPanel>
               </Border>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
 
-              <!-- Filter -->
-              <CheckBox Content="Show public only"
-                        IsChecked="{Binding ShowPublicOnly}" />
-
-              <ListBox ItemsSource="{Binding FilteredItems}">
-                <ListBox.ItemTemplate>
-                  <DataTemplate>
-                    <Border Padding="12" Margin="0,6" CornerRadius="12" Background="#10101010">
-                      <DockPanel>
-                        <StackPanel DockPanel.Dock="Right" Spacing="6">
-                          <Button Content="Open"
-                                  Width="80"
-                                  Command="{Binding $parent[ListBox].DataContext.OpenCommand}"
-                                  CommandParameter="{Binding}"/>
-                          <!-- Owner: Delete -->
-                          <Button Content="Delete"
-                                  IsVisible="{Binding IsOwnedByMe}"
-                                  Command="{Binding $parent[ListBox].DataContext.DeleteCommand}"
-                                  CommandParameter="{Binding}"
-                                  Width="80"/>
-
-                          <!-- Not owner: Leave -->
-                          <Button Content="Leave"
-                                  IsVisible="{Binding IsJoined}"
-                                  Command="{Binding $parent[ListBox].DataContext.LeaveCommand}"
-                                  CommandParameter="{Binding}"
-                                  Width="80"/>
-
-                        </StackPanel>
-
-                        <StackPanel Spacing="4">
-                          <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
-                          <TextBlock Text="{Binding Description}" Opacity="0.7" FontSize="12"/>
-                          <StackPanel Orientation="Horizontal" Spacing="10">
-                            <TextBlock Text="{Binding TrackCount, StringFormat=Tracks: {0}}" Opacity="0.6" FontSize="12"/>
-                          </StackPanel>
-                        </StackPanel>
-
-                      </DockPanel>
-                    </Border>
-                  </DataTemplate>
-                </ListBox.ItemTemplate>
-              </ListBox>
-
-            </StackPanel>
-
-          </DataTemplate>
-
-          <!-- Details template -->
-          <DataTemplate DataType="{x:Type vm:PlaylistDetailsViewModel}">
-            <views:PlaylistDetailsView/>
-          </DataTemplate>
-
-        </ContentControl.DataTemplates>
-      </ContentControl>
+      </StackPanel>
     </Grid>
+
 
     <!-- Invites overlay -->
     <Border IsVisible="{Binding Invites.IsOpen}"
@@ -182,5 +165,5 @@
       </Border>
     </Border>
     
-  </Grid>
+  </DockPanel>
 </UserControl>

@@ -6,8 +6,24 @@
              x:CompileBindings="False">
 
   <Grid RowDefinitions="Auto,Auto,*">
+    
+    <TextBlock Grid.Row="0"
+               Text="{Binding Error}"
+               Foreground="Red"
+               IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
 
-    <StackPanel Grid.Row="0" Margin="0,0,0,10">
+    <ProgressBar Grid.Row="0"
+                 IsVisible="{Binding IsLoading}"
+                 IsIndeterminate="True"
+                 Height="4"
+                 Margin="0,6,0,0"/>
+    
+    <Button Content="← Back"
+            Command="{Binding BackCommand}"
+            Height="34"
+            Margin="0,0,0,8"/>
+
+    <StackPanel Grid.Row="0" Margin="0,0,0,10" IsVisible="{Binding Playlist, Converter={x:Static ObjectConverters.IsNotNull}}">
       
       <TextBlock Text="{Binding Playlist.Name}" FontSize="18" FontWeight="SemiBold"/>
       <TextBlock Text="{Binding Playlist.Description}" Opacity="0.7" FontSize="12"/>
@@ -26,6 +42,11 @@
     </StackPanel>
 
     <DockPanel Grid.Row="1" Margin="0,0,0,10">
+      <Button Content="Share"
+              Command="{Binding SharePlaylistCommand}"
+              Height="34"
+              Margin="8,0,0,0"/>
+      
       <Button Content="Play All"
               Command="{Binding PlayAllCommand}"
               Height="36"/>

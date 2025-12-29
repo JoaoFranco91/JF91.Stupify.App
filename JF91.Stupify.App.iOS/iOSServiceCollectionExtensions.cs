@@ -2,6 +2,7 @@
 using JF91.Stupify.App.Core.Abstractions.Auth;
 using JF91.Stupify.App.Core.Abstractions.Platform;
 using JF91.Stupify.App.Core.Abstractions.Playback;
+using JF91.Stupify.App.Core.Abstractions.Sharing;
 using JF91.Stupify.App.iOS.Helpers;
 using JF91.Stupify.App.iOS.Playback;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,6 +19,7 @@ public static class iOSServiceCollectionExtensions
             services.AddSingleton<IDeviceInfo, IosDeviceInfo>();
             services.AddSingleton<IAudioOutput, IosAvPlayerAudioOutput>();
             services.AddSingleton<IPlaybackSettingsStore, IosPlaybackSettingsStore>();
+            services.AddSingleton<IShareService, IosShareService>();
         });
         
         // TODO next phases:

@@ -82,6 +82,15 @@
             <DataTemplate DataType="{x:Type vm:ProfileViewModel}">
               <views:ProfileView/>
             </DataTemplate>
+            
+            <!-- Details template -->
+            <DataTemplate DataType="{x:Type vm:PlaylistDetailsViewModel}">
+              <views:PlaylistDetailsView/>
+            </DataTemplate>
+            
+            <DataTemplate DataType="{x:Type vm:TrackDetailsViewModel}">
+              <views:TrackDetailsView/>
+            </DataTemplate>
 
           </TransitioningContentControl.DataTemplates>
           
@@ -551,14 +560,9 @@
               PointerPressed="OnModalCardPressed">
 
         <StackPanel Spacing="10">
-          <DockPanel>
-            <TextBlock Text="{Binding CreatePlaylist.HeaderText}" FontSize="16" FontWeight="SemiBold"/>
-            <Button Content="✕"
-                    DockPanel.Dock="Right"
-                    Command="{Binding CreatePlaylist.CloseCommand}"
-                    Width="42"
-                    Classes="Ghost"/>
-          </DockPanel>
+          <Grid ColumnDefinitions="*">
+            <TextBlock Grid.Column="0" Text="{Binding CreatePlaylist.HeaderText}" TextWrapping="Wrap" FontSize="16" FontWeight="SemiBold"/>
+          </Grid>
 
           <TextBox Watermark="Playlist name"
                    Text="{Binding CreatePlaylist.Name, Mode=TwoWay}"/>
@@ -569,11 +573,18 @@
 
           <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
             <Button Grid.Column="0"
-                    Content="Cancel"
-                    Classes="Ghost"
+                    Content="&#xF00D;"
+                    Classes="IconCircle"
+                    FontFamily="{StaticResource FaLight}" 
+                    FontSize="22" 
+                    HorizontalAlignment="Right"
                     Command="{Binding CreatePlaylist.CloseCommand}"/>
             <Button Grid.Column="1"
-                    Content="Create"
+                    Content="&#xF00C;"
+                    Classes="IconCircle"
+                    FontFamily="{StaticResource FaLight}" 
+                    FontSize="22" 
+                    HorizontalAlignment="Left"
                     Command="{Binding CreatePlaylist.CreateCommand}"/>
           </Grid>
         </StackPanel>

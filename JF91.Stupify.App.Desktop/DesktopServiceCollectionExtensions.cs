@@ -1,6 +1,8 @@
 ﻿using JF91.Stupify.App.Core.Abstractions.Platform;
 using JF91.Stupify.App.Core.Abstractions.Playback;
+using JF91.Stupify.App.Core.Abstractions.Sharing;
 using JF91.Stupify.App.Desktop.Playback;
+using JF91.Stupify.App.Desktop.Sharing;
 using JF91.Stupify.App.Dev;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -15,6 +17,17 @@ public static class DesktopServiceCollectionExtensions
     {
         services.AddSingleton<IDeviceInfo, DesktopDeviceInfo>();
         services.AddSingleton<IAudioOutput, DesktopVlcAudioOutput>();
+        
+        // default fallback
+        services.AddSingleton<IShareService>(sp =>
+            new DesktopShareService(() =>
+            {
+                // Try to find any visible window
+                var app = Avalonia.Application.Current;
+                var lifetime = app?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime;
+                return lifetime?.MainWindow;
+            })
+        );
 
         return services;
     }

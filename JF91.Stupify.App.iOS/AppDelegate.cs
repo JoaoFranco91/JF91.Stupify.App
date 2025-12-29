@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.iOS;
 using Avalonia.Media;
 using JF91.Stupify.App.Composition;
+using JF91.Stupify.App.Core.Abstractions.Sharing;
 using JF91.Stupify.App.Services;
 
 namespace JF91.Stupify.App.iOS;
@@ -92,5 +93,16 @@ public partial class AppDelegate : AvaloniaAppDelegate<App>
         {
             // never crash
         }
+    }
+    
+    public override bool OpenUrl(UIApplication app, NSUrl url, NSDictionary options)
+    {
+        try
+        {
+            var inbox = AppServices.GetRequired<IDeepLinkInbox>();
+            _ = inbox.ReceiveAsync(url.AbsoluteString);
+        }
+        catch { }
+        return true;
     }
 }

@@ -129,6 +129,20 @@
                                             <TextBlock FontFamily="{StaticResource FaLight}" Text="&#xF142;" FontSize="20"/>
                                             <Button.Flyout>
                                                 <MenuFlyout>
+                                                    <MenuItem Command="{Binding $parent[ListBox].DataContext.OpenTrackInfoCommand}"
+                                                              CommandParameter="{Binding}">
+                                                        <MenuItem.Header>
+                                                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                                                <TextBlock FontFamily="{StaticResource FaLight}"
+                                                                           Text="&#xF05A;"
+                                                                           FontSize="16"
+                                                                           Foreground="{StaticResource BrushGold}"/>
+                                                                <TextBlock Text="Open Track Info"
+                                                                           FontSize="14"
+                                                                           Foreground="{StaticResource BrushText}"/>
+                                                            </StackPanel>
+                                                        </MenuItem.Header>
+                                                    </MenuItem>
                                                     <MenuItem Command="{Binding $parent[ListBox].DataContext.AddToPlaylistCommand}"
                                                               CommandParameter="{Binding}">
                                                         <MenuItem.Header>

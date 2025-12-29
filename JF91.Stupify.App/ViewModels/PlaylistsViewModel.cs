@@ -10,6 +10,7 @@ using CommunityToolkit.Mvvm.Input;
 using JF91.Stupify.App.Core.Abstractions.Navigation;
 using JF91.Stupify.App.Core.Abstractions.Playback;
 using JF91.Stupify.App.Core.Abstractions.Playlist;
+using JF91.Stupify.App.Core.Abstractions.Shell;
 using JF91.Stupify.App.Core.Abstractions.Track;
 using JF91.Stupify.App.Core.DTOs.Playlist;
 using JF91.Stupify.App.Core.DTOs.Track;
@@ -22,13 +23,13 @@ public sealed partial class PlaylistsViewModel : ViewModelBase
 {
     private readonly AuthSession _session;
     private readonly IPlaylistsApi _playlists;
-    private readonly Func<PlaylistDetailsViewModel> _detailsFactory;
     private readonly ITracksApi _tracks;
     private readonly IPlaybackQueue _queue;
     private readonly INavigationService _nav;
     private readonly IPlayerViewModelFactory _playerFactory;
     private readonly IPlaylistsRefreshBus _refreshBus;
     private readonly IMyPlaylistsState _myPlaylistsState;
+    private readonly IShellNavigator _shell;
 
     public ObservableCollection<PlaylistDto> Items { get; } = new();
     
@@ -39,10 +40,6 @@ public sealed partial class PlaylistsViewModel : ViewModelBase
     [ObservableProperty] private bool _isLoading;
     [ObservableProperty] private string? _error;
     
-    // Details mode
-    [ObservableProperty] private bool _isDetailsOpen;
-    [ObservableProperty] private PlaylistDetailsViewModel? _details;
-    
     [ObservableProperty] private bool _showPublicOnly; // filter
     [ObservableProperty] private string _newName = "";
     [ObservableProperty] private string _newDescription = "";
@@ -50,10 +47,6 @@ public sealed partial class PlaylistsViewModel : ViewModelBase
     [ObservableProperty] private bool _newIsPublic;
     
     private bool _loadedOnce;
-    
-    public bool ShowList => !IsDetailsOpen;
-    public bool ShowDetails => IsDetailsOpen;
-    public object CurrentContent => IsDetailsOpen && Details is not null ? Details : this;
     public string InvitesButtonText => InviteCount > 0 ? $"Invites ({InviteCount})" : "Invites";
 
     public PlaylistsViewModel(
@@ -63,9 +56,9 @@ public sealed partial class PlaylistsViewModel : ViewModelBase
         IPlaybackQueue queue,
         INavigationService nav,
         IPlayerViewModelFactory playerFactory,
-        IServiceProvider sp,
         IPlaylistsRefreshBus  refreshBus,
         IMyPlaylistsState  myPlaylistsState,
+        IShellNavigator shell,
         PlaylistInvitesOverlayViewModel invites)
     {
         _session = session;
@@ -74,12 +67,12 @@ public sealed partial class PlaylistsViewModel : ViewModelBase
         _queue = queue;
         _nav = nav;
         _playerFactory = playerFactory;
-        _detailsFactory = () => sp.GetRequiredService<PlaylistDetailsViewModel>();
-        
         _refreshBus = refreshBus;
         _myPlaylistsState = myPlaylistsState;
-        _refreshBus.RefreshRequested += OnRefreshRequestedAsync;
+        _shell = shell;
         _invites = invites;
+        
+        _refreshBus.RefreshRequested += OnRefreshRequestedAsync;
     }
     
     public async Task EnsureLoadedAsync(CancellationToken ct = default)
@@ -93,7 +86,7 @@ public sealed partial class PlaylistsViewModel : ViewModelBase
     public async Task LoadAsync(CancellationToken ct = default)
     {
         if (IsLoading) return;
-        
+
         Error = null;
         IsLoading = true;
 
@@ -106,7 +99,7 @@ public sealed partial class PlaylistsViewModel : ViewModelBase
                 Items.Clear();
                 return;
             }
-            
+
             var myUserId = _session.CurrentUser?.Id ?? 0;
 
             Items.Clear();
@@ -117,9 +110,9 @@ public sealed partial class PlaylistsViewModel : ViewModelBase
                 ApplyOwnershipFlags(p);
                 Items.Add(p);
             }
-            
+
             _myPlaylistsState.Set(Items.Select(p => p.Id));
-            
+
             var invites = await _playlists.GetMyInvitesAsync(ct);
             InviteCount = (invites.Success && invites.Data != null) ? invites.Data.Count : 0;
         }
@@ -134,24 +127,9 @@ public sealed partial class PlaylistsViewModel : ViewModelBase
 
         try
         {
-            var vm = _detailsFactory();
-            await vm.LoadAsync(playlist.Id, ct);
-
-            Details = vm;
-            IsDetailsOpen = true;
-            
-            OnPropertyChanged(nameof(CurrentContent));
+            await _shell.OpenPlaylistDetailsAsync(playlist.Id, token: null, ct);
         }
         catch (Exception ex) { Error = ex.Message; }
-    }
-
-    [RelayCommand]
-    private void BackToList()
-    {
-        IsDetailsOpen = false;
-        Details = null;
-        
-        OnPropertyChanged(nameof(CurrentContent));
     }
 
     [RelayCommand]
@@ -225,13 +203,6 @@ public sealed partial class PlaylistsViewModel : ViewModelBase
             await LoadAsync(ct);
         }
         catch (Exception ex) { Error = ex.Message; }
-    }
-    
-    partial void OnIsDetailsOpenChanged(bool value)
-    {
-        OnPropertyChanged(nameof(ShowList));
-        OnPropertyChanged(nameof(ShowDetails));
-        OnPropertyChanged(nameof(CurrentContent));
     }
     
     public IEnumerable<PlaylistDto> FilteredItems =>

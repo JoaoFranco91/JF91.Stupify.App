@@ -1,9 +1,12 @@
 ﻿using System.Threading.Tasks;
 using Android.App;
+using Android.Content;
 using Android.Content.PM;
+using Android.OS;
 using Avalonia;
 using Avalonia.Android;
 using JF91.Stupify.App.Composition;
+using JF91.Stupify.App.Core.Abstractions.Sharing;
 using JF91.Stupify.App.Services;
 
 namespace JF91.Stupify.App.Android;
@@ -14,7 +17,14 @@ namespace JF91.Stupify.App.Android;
     Theme = "@style/MyTheme.NoActionBar",
     Icon = "@drawable/icon",
     MainLauncher = true,
+    Exported = true,
+    LaunchMode = LaunchMode.SingleTask,
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.UiMode
+)]
+[IntentFilter(
+    new[] { "android.intent.action.VIEW" },
+    Categories = new[] { "android.intent.category.DEFAULT", "android.intent.category.BROWSABLE" },
+    DataScheme = "stupify"
 )]
 public class MainActivity : AvaloniaMainActivity<App>
 {
@@ -88,5 +98,32 @@ public class MainActivity : AvaloniaMainActivity<App>
         {
             // never crash on lifecycle
         }
+    }
+    
+    protected override void OnCreate(Bundle? savedInstanceState)
+    {
+        base.OnCreate(savedInstanceState);
+        HandleIntent(Intent);
+    }
+
+    protected override void OnNewIntent(Intent? intent)
+    {
+        base.OnNewIntent(intent);
+        if (intent != null)
+            HandleIntent(intent);
+    }
+
+    private void HandleIntent(Intent intent)
+    {
+        var data = intent.DataString;
+        if (string.IsNullOrWhiteSpace(data))
+            return;
+
+        try
+        {
+            var inbox = AppServices.GetRequired<IDeepLinkInbox>();
+            _ = inbox.ReceiveAsync(data);
+        }
+        catch { }
     }
 }

@@ -30,7 +30,7 @@
 
             <Grid ColumnDefinitions="*,*,*" HorizontalAlignment="Stretch">
 
-                <Button Grid.Column="0" Classes="PlayerAction" Command="{x:Null}">
+                <Button Grid.Column="0" Classes="PlayerAction" Command="{Binding ShareCommand}">
                     <StackPanel Spacing="2" HorizontalAlignment="Center">
                         <TextBlock FontFamily="{StaticResource FaLight}" Text="&#xF1E0;" FontSize="18" HorizontalAlignment="Center"/>
                         <TextBlock Text="Share" FontSize="12" FontWeight="Bold" HorizontalAlignment="Center"/>

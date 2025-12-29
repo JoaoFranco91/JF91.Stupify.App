@@ -1,4 +1,5 @@
 ﻿using JF91.Stupify.App.Core.DTOs.Playlist;
+using JF91.Stupify.App.Core.DTOs.Playlist.Sharing;
 using JF91.Stupify.App.Core.Models;
 
 namespace JF91.Stupify.App.Core.Abstractions.Playlist;
@@ -24,4 +25,7 @@ public interface IPlaylistsApi
     Task<ServiceResponse<bool>> UpdateMemberAsync(UpdatePlaylistMemberRequestDto req, CancellationToken ct = default);
     Task<ServiceResponse<bool>> RemoveMemberAsync(DeletePlaylistMemberRequestDto req, CancellationToken ct = default);
     Task<ServiceResponse<bool>> LeaveAsync(LeavePlaylistRequestDto request, CancellationToken ct = default);
+    
+    Task<ServiceResponse<SharePlaylistTokenResponseDto>> CreateShareTokenAsync(int playlistId, CancellationToken ct = default);
+    Task<ServiceResponse<JoinPlaylistByTokenResponseDto>> JoinByTokenAsync(int playlistId, SharePlaylistRequestDto request, CancellationToken ct = default);
 }

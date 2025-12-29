@@ -1,5 +1,8 @@
-﻿using JF91.Stupify.App.Core.Abstractions.Playlist;
+﻿using System.Text;
+using System.Text.Json;
+using JF91.Stupify.App.Core.Abstractions.Playlist;
 using JF91.Stupify.App.Core.DTOs.Playlist;
+using JF91.Stupify.App.Core.DTOs.Playlist.Sharing;
 using JF91.Stupify.App.Core.Models;
 
 namespace JF91.Stupify.App.Infrastructure.Http;
@@ -58,4 +61,10 @@ public sealed class PlaylistsApiClient : IPlaylistsApi
 
     public Task<ServiceResponse<bool>> LeaveAsync(LeavePlaylistRequestDto request, CancellationToken ct = default)
         => ApiClient.DeleteAsync<bool>(_http, "api/playlists/leave", request, ct);
+    
+    public Task<ServiceResponse<SharePlaylistTokenResponseDto>> CreateShareTokenAsync(int playlistId, CancellationToken ct = default)
+        => ApiClient.PostAsync<SharePlaylistTokenResponseDto>(_http, $"api/playlists/create-share-token?playlistId={playlistId}", body: null, ct);
+
+    public Task<ServiceResponse<JoinPlaylistByTokenResponseDto>> JoinByTokenAsync(int playlistId, SharePlaylistRequestDto request, CancellationToken ct = default)
+        => ApiClient.PostAsync<JoinPlaylistByTokenResponseDto>(_http, $"api/playlists/join-by-share-token?playlistId={playlistId}", request, ct);
 }

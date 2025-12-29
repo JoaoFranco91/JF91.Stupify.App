@@ -10,6 +10,7 @@ using JF91.Stupify.App.Core.Abstractions.Favorite;
 using JF91.Stupify.App.Core.Abstractions.Navigation;
 using JF91.Stupify.App.Core.Abstractions.Playback;
 using JF91.Stupify.App.Core.Abstractions.Playlist;
+using JF91.Stupify.App.Core.Abstractions.Shell;
 using JF91.Stupify.App.Core.Abstractions.Track;
 using JF91.Stupify.App.Core.DTOs.Track;
 
@@ -29,6 +30,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
     private readonly IPlayerViewModelFactory _playerFactory;
     private readonly IPlaybackQueue _queue;
     private readonly IPlaylistTrackMembership _playlistTrackMembership;
+    private readonly IShellNavigator _shell;
     private readonly AddToPlaylistOverlayViewModel _addToPlaylist;
 
     [ObservableProperty] private string _query = "";
@@ -47,8 +49,16 @@ public sealed partial class LibraryViewModel : ViewModelBase
     private const int _pageSize = 10;
     private bool _hasMore = true;
 
-    public LibraryViewModel(ITracksApi tracks, IFavoritesApi fav, IPlaybackEngine player, INavigationService nav,
-        IPlayerViewModelFactory playerFactory, IPlaybackQueue queue, IPlaylistTrackMembership playlistTrackMembership, AddToPlaylistOverlayViewModel addToPlaylist)
+    public LibraryViewModel(
+        ITracksApi tracks, 
+        IFavoritesApi fav, 
+        IPlaybackEngine player, 
+        INavigationService nav,
+        IPlayerViewModelFactory playerFactory, 
+        IPlaybackQueue queue, 
+        IPlaylistTrackMembership playlistTrackMembership, 
+        IShellNavigator shell,
+        AddToPlaylistOverlayViewModel addToPlaylist)
     {
         _tracks = tracks;
         _fav = fav;
@@ -57,6 +67,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
         _playerFactory = playerFactory;
         _queue = queue;
         _playlistTrackMembership = playlistTrackMembership;
+        _shell = shell;
         _addToPlaylist = addToPlaylist;
     }
     
@@ -210,6 +221,13 @@ public sealed partial class LibraryViewModel : ViewModelBase
 
         // Optional: keep selection visuals off completely
         SelectedItem = null;
+    }
+    
+    [RelayCommand]
+    private async Task OpenTrackInfoAsync(TrackRowViewModel row, CancellationToken ct = default)
+    {
+        if (row?.Track is null) return;
+        await _shell.OpenTrackDetailsAsync(row.Track.Id, ct);
     }
 
     private async Task PlayFromVisibleListAsync(TrackRowViewModel value, CancellationToken ct = default)

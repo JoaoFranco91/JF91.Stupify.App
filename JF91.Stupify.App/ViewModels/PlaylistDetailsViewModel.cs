@@ -10,9 +10,14 @@ using JF91.Stupify.App.Core.Abstractions.Favorite;
 using JF91.Stupify.App.Core.Abstractions.Navigation;
 using JF91.Stupify.App.Core.Abstractions.Playback;
 using JF91.Stupify.App.Core.Abstractions.Playlist;
+using JF91.Stupify.App.Core.Abstractions.Sharing;
+using JF91.Stupify.App.Core.Abstractions.Shell;
 using JF91.Stupify.App.Core.Abstractions.Track;
 using JF91.Stupify.App.Core.DTOs.Playlist;
+using JF91.Stupify.App.Core.DTOs.Playlist.Sharing;
 using JF91.Stupify.App.Core.DTOs.Track;
+using JF91.Stupify.App.Core.Models;
+using JF91.Stupify.App.Infrastructure.Sharing;
 using JF91.Stupify.App.Services;
 
 namespace JF91.Stupify.App.ViewModels;
@@ -35,7 +40,10 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
     public TrackSearchOverlayViewModel Search => _search;
     
     private readonly PlaylistMembersOverlayViewModel _members;
+    private readonly IShareService _share;
     public PlaylistMembersOverlayViewModel Members => _members;
+    
+    public PlaylistDetailsNav? Nav { get; private set; }
 
     [ObservableProperty] private bool _canManage;
     [ObservableProperty] private bool _isPublic;
@@ -44,6 +52,7 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
     [ObservableProperty] private PlaylistDetailsDto? _playlist;
     [ObservableProperty] private string _addTrackIdText = "";
 
+    public Action? RequestClose { get; set; }
     public ObservableCollection<TrackRowViewModel> Tracks { get; } = new();
     public bool CanEdit => CanManage;
     public string PermissionBadge => CanEdit ? "Manager" : "Read-only";
@@ -62,7 +71,8 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
         INavigationService nav,
         IPlayerViewModelFactory playerFactory,
         TrackSearchOverlayViewModel search,
-        PlaylistMembersOverlayViewModel members)
+        PlaylistMembersOverlayViewModel members,
+        IShareService share)
     {
         _session = session;
         _playlists = playlists;
@@ -77,6 +87,41 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
         _playerFactory = playerFactory;
         _search = search;
         _members = members;
+        _share = share;
+    }
+    
+    public async Task InitializeAsync(PlaylistDetailsNav nav, CancellationToken ct = default)
+    {
+        Nav = nav;
+
+        // ✅ If link contains a token, attempt to join first.
+        // This should be idempotent on backend (already member => success).
+        if (!string.IsNullOrWhiteSpace(nav.Token))
+        {
+            try
+            {
+                var join = await _playlists.JoinByTokenAsync(
+                    nav.PlaylistId,
+                    new SharePlaylistRequestDto { JoinToken = nav.Token! },
+                    ct
+                );
+
+                // If join fails, we can still try to load.
+                // For private playlists, load will likely fail and show error.
+                if (!join.Success)
+                {
+                    // Optional: show a message, but don't block navigation
+                    Error = join.Message;
+                }
+            }
+            catch (Exception ex)
+            {
+                // Optional: show a message, but still try load
+                Error = ex.Message;
+            }
+        }
+
+        await LoadAsync(nav.PlaylistId, ct);
     }
 
     public async Task LoadAsync(int playlistId, CancellationToken ct = default)
@@ -101,6 +146,7 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
                 x => x.Email == _session.CurrentUser.Email
             );
             
+            IsPublic = Playlist.IsPublic;
             CanManage = thisMember?.CanManage ?? false;
 
             // fetch track details (sequential for now; optimize later)
@@ -363,4 +409,34 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
         OnPropertyChanged(nameof(PermissionBadge));
         OnPropertyChanged(nameof(PermissionBadgeOpacity));
     }
+    
+    [RelayCommand]
+    private async Task SharePlaylistAsync(CancellationToken ct = default)
+    {
+        if (Playlist is null) return;
+
+        Error = null;
+
+        // Public playlist: no token required
+        if (Playlist.IsPublic)
+        {
+            var link = ShareLinkBuilder.Playlist(Playlist.Id);
+            await _share.ShareTextAsync(link, title: $"Share {Playlist.Name}", ct);
+            return;
+        }
+
+        // Private playlist: request token from backend
+        var tokenResp = await _playlists.CreateShareTokenAsync(Playlist.Id, ct);
+        if (!tokenResp.Success || tokenResp.Data is null || string.IsNullOrWhiteSpace(tokenResp.Data.JoinToken))
+        {
+            Error = tokenResp.Message ?? "Failed to create share link.";
+            return;
+        }
+
+        var privateLink = ShareLinkBuilder.Playlist(Playlist.Id, tokenResp.Data.JoinToken);
+        await _share.ShareTextAsync(privateLink, title: $"Share {Playlist.Name}", ct);
+    }
+
+    [RelayCommand]
+    private void Back() => RequestClose?.Invoke();
 }

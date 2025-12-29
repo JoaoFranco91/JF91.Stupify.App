@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using JF91.Stupify.App.Composition;
 using JF91.Stupify.App.Core.Abstractions.Navigation;
 using JF91.Stupify.App.Core.Abstractions.Playback;
+using JF91.Stupify.App.Core.Abstractions.Sharing;
 using JF91.Stupify.App.Services;
 
 namespace JF91.Stupify.App.ViewModels;
@@ -18,6 +19,7 @@ public sealed partial class BootViewModel : ViewModelBase
     private readonly PlaybackReporter _reporter;
     private readonly IPlaybackEngine _player;
     private readonly IPlayerViewModelFactory _playerFactory;
+    private readonly IDeepLinkRouter _deepLinks;
 
     private bool _started;
 
@@ -27,7 +29,8 @@ public sealed partial class BootViewModel : ViewModelBase
         PlaybackResumeService resume,
         PlaybackReporter reporter,
         IPlaybackEngine player,
-        IPlayerViewModelFactory playerFactory)
+        IPlayerViewModelFactory playerFactory,
+        IDeepLinkRouter deepLinks)
     {
         _session = session;
         _nav = nav;
@@ -35,6 +38,7 @@ public sealed partial class BootViewModel : ViewModelBase
         _reporter = reporter;
         _player = player;
         _playerFactory = playerFactory;
+        _deepLinks = deepLinks;
     }
 
     public void Start()
@@ -59,6 +63,9 @@ public sealed partial class BootViewModel : ViewModelBase
                 // Start Shell initialization (your method)
                 if (_nav.CurrentViewModel is ShellViewModel shell)
                     shell.Start();
+                
+                // ✅ NEW: in case a deep link was received before shell existed
+                await _deepLinks.TryProcessPendingAsync();
 
                 // Start reporter
                 _reporter.Start();

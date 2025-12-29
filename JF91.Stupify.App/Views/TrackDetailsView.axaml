@@ -1,0 +1,43 @@
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:JF91.Stupify.App.ViewModels"
+             x:Class="JF91.Stupify.App.Views.TrackDetailsView"
+             x:DataType="vm:TrackDetailsViewModel"
+             x:CompileBindings="False">
+
+    <StackPanel Margin="16" Spacing="10">
+
+        <!-- ✅ Header -->
+        <DockPanel>
+            <Button Content="← Back"
+                    Command="{Binding BackCommand}"
+                    Height="34"
+                    Width="90"/>
+
+            <TextBlock Text="Track Info"
+                       FontSize="20"
+                       FontWeight="Bold"
+                       Margin="12,0,0,0"
+                       VerticalAlignment="Center"/>
+        </DockPanel>
+
+        <!-- ✅ Busy + Error -->
+        <ProgressBar IsVisible="{Binding IsBusy}" IsIndeterminate="True" Height="4"/>
+
+        <TextBlock Text="{Binding Error}"
+                   Foreground="Red"
+                   IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+
+        <!-- ✅ Content -->
+        <StackPanel IsVisible="{Binding Track, Converter={x:Static ObjectConverters.IsNotNull}}" Spacing="6">
+            <TextBlock Text="{Binding Track.Title}" FontSize="16" FontWeight="SemiBold"/>
+            <TextBlock Text="{Binding Track.Artist}" Opacity="0.7"/>
+            <TextBlock Text="{Binding Track.Album}" Opacity="0.6"/>
+
+            <Button Content="Play"
+                    Command="{Binding PlayCommand}"
+                    Height="40"/>
+        </StackPanel>
+
+    </StackPanel>
+</UserControl>

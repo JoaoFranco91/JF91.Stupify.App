@@ -8,9 +8,13 @@ using CommunityToolkit.Mvvm.Input;
 using JF91.Stupify.App.Core.Abstractions.Navigation;
 using JF91.Stupify.App.Core.Abstractions.Playback;
 using JF91.Stupify.App.Core.Abstractions.Playlist;
+using JF91.Stupify.App.Core.Abstractions.Sharing;
+using JF91.Stupify.App.Core.Abstractions.Shell;
 using JF91.Stupify.App.Core.DTOs.Track;
 using JF91.Stupify.App.Core.Enums;
+using JF91.Stupify.App.Core.Models;
 using JF91.Stupify.App.Services;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace JF91.Stupify.App.ViewModels;
 
@@ -21,11 +25,14 @@ public enum ShellTab
     Favorites,
     Playlists,
     UpNext,
-    Profile
+    Profile,
+    PlaylistDetails,
+    TrackDetails
 }
 
-public sealed partial class ShellViewModel : ViewModelBase
+public sealed partial class ShellViewModel : ViewModelBase, IShellNavigator
 {
+    private readonly IServiceProvider _sp;
     private readonly AuthSession _session;
     private readonly INavigationService _nav;
     private readonly PlayerViewModel _playerVm;
@@ -34,15 +41,28 @@ public sealed partial class ShellViewModel : ViewModelBase
     private readonly IMyPlaylistsState _myPlaylistsState;
 
     public IPlaybackEngine Player { get; }
-    public LibraryViewModel Library { get; }
-    public RecentViewModel Recent { get; }
-    public FavoritesViewModel Favorites { get; }
-    public PlaylistsViewModel Playlists { get; }
     public NowPlayingViewModel NowPlaying { get; }
-    public UpNextViewModel UpNext { get; }
-    public ProfileViewModel Profile { get; }
     public AddToPlaylistOverlayViewModel AddToPlaylist { get; }
     public CreatePlaylistOverlayViewModel CreatePlaylist { get; }
+    
+    // Lazy cached tab VMs (created after shell exists → no DI cycle)
+    private LibraryViewModel? _library;
+    private RecentViewModel? _recent;
+    private FavoritesViewModel? _favorites;
+    private PlaylistsViewModel? _playlists;
+    private UpNextViewModel? _upNext;
+    private ProfileViewModel? _profile;
+    private PlaylistDetailsViewModel? _playlistDetails;
+    private TrackDetailsViewModel? _trackDetails;
+    
+    public LibraryViewModel Library => _library ??= _sp.GetRequiredService<LibraryViewModel>();
+    public RecentViewModel Recent => _recent ??= _sp.GetRequiredService<RecentViewModel>();
+    public FavoritesViewModel Favorites => _favorites ??= _sp.GetRequiredService<FavoritesViewModel>();
+    public PlaylistsViewModel Playlists => _playlists ??= _sp.GetRequiredService<PlaylistsViewModel>();
+    public UpNextViewModel UpNext => _upNext ??= _sp.GetRequiredService<UpNextViewModel>();
+    public ProfileViewModel Profile => _profile ??= _sp.GetRequiredService<ProfileViewModel>();
+    public PlaylistDetailsViewModel PlaylistDetails => _playlistDetails ??= _sp.GetRequiredService<PlaylistDetailsViewModel>();
+    public TrackDetailsViewModel TrackDetails => _trackDetails ??= _sp.GetRequiredService<TrackDetailsViewModel>();
     
     [ObservableProperty] private ShellTab _selectedTab = ShellTab.Playlists;
     
@@ -69,22 +89,33 @@ public sealed partial class ShellViewModel : ViewModelBase
         ? "translate(0,0)"
         : $"translate(0,{AddToPlaylistSheetHiddenOffset})";
     
+    // Track last "normal tab" so Details can go back
+    private ShellTab _lastNonDetailsTab = ShellTab.Playlists;
+    
     public object CurrentTabViewModel => SelectedTab switch
     {
         ShellTab.Library => Library,
         ShellTab.Recent => Recent,
         ShellTab.Favorites => Favorites,
         ShellTab.Playlists => Playlists,
-        ShellTab.UpNext     => UpNext,
-        ShellTab.Profile   => Profile,
+        ShellTab.UpNext => UpNext,
+        ShellTab.Profile => Profile,
+        ShellTab.PlaylistDetails => PlaylistDetails,
+        ShellTab.TrackDetails => TrackDetails,
         _ => Library
     };
 
     partial void OnSelectedTabChanged(ShellTab value)
-        => OnPropertyChanged(nameof(CurrentTabViewModel));
+    {
+        if (value is not ShellTab.PlaylistDetails and not ShellTab.TrackDetails)
+            _lastNonDetailsTab = value;
+
+        OnPropertyChanged(nameof(CurrentTabViewModel));
+    }
 
     public ShellViewModel
     (
+        IServiceProvider sp,
         AuthSession session, 
         INavigationService nav, 
         PlayerViewModel playerVm,
@@ -92,17 +123,12 @@ public sealed partial class ShellViewModel : ViewModelBase
         PlaybackSettingsSync playbackSettingsSync,
         IPlaylistTrackMembership playlistMembership,
         IMyPlaylistsState myPlaylistsState,
-        LibraryViewModel library,
-        RecentViewModel recent,
-        FavoritesViewModel favorites,
-        PlaylistsViewModel playlists,
         NowPlayingViewModel nowPlaying,
-        UpNextViewModel upNext,
-        ProfileViewModel profile,
         AddToPlaylistOverlayViewModel addToPlaylist,
         CreatePlaylistOverlayViewModel createPlaylist
     )
     {
+        _sp = sp;
         _session = session;
         _nav = nav;
         _playerVm = playerVm;
@@ -111,13 +137,7 @@ public sealed partial class ShellViewModel : ViewModelBase
         _myPlaylistsState = myPlaylistsState;
 
         Player = player;
-        Library = library;
-        Recent = recent;
-        Favorites = favorites;
-        Playlists = playlists;
         NowPlaying = nowPlaying;
-        UpNext = upNext;
-        Profile = profile;
         AddToPlaylist = addToPlaylist;
         CreatePlaylist = createPlaylist;
         
@@ -140,6 +160,51 @@ public sealed partial class ShellViewModel : ViewModelBase
             }
         };
 
+    }
+    
+    public async Task OpenPlaylistDetailsAsync(int playlistId, string? token = null, CancellationToken ct = default)
+    {
+        if (SelectedTab is not ShellTab.PlaylistDetails and not ShellTab.TrackDetails)
+            _lastNonDetailsTab = SelectedTab;
+
+        // create a fresh details VM each time (prevents stale state)
+        var vm = _sp.GetRequiredService<PlaylistDetailsViewModel>();
+        vm.RequestClose = CloseDetails;
+
+        _playlistDetails = vm;
+
+        // switch tab (triggers UI to show details)
+        SelectedTab = ShellTab.PlaylistDetails;
+
+        // initialize/load
+        await vm.InitializeAsync(new PlaylistDetailsNav(playlistId, token), ct);
+    }
+    
+    public async Task OpenTrackDetailsAsync(int trackId, CancellationToken ct = default)
+    {
+        if (SelectedTab is not ShellTab.PlaylistDetails and not ShellTab.TrackDetails)
+            _lastNonDetailsTab = SelectedTab;
+
+        var vm = _sp.GetRequiredService<TrackDetailsViewModel>();
+        vm.RequestClose = CloseDetails;
+
+        _trackDetails = vm;
+
+        SelectedTab = ShellTab.TrackDetails;
+
+        await vm.InitializeAsync(new TrackDetailsNav(trackId), ct);
+    }
+
+    public void CloseDetails()
+    {
+        // Return to previous non-details tab
+        SelectedTab = _lastNonDetailsTab;
+    }
+
+    [RelayCommand]
+    private void BackFromDetails()
+    {
+        CloseDetails();
     }
 
     [RelayCommand]
@@ -233,6 +298,9 @@ public sealed partial class ShellViewModel : ViewModelBase
                 var playlistIds = Playlists.Items.Select(p => p.Id).ToList();
                 _myPlaylistsState.Set(playlistIds);
                 await _playlistMembership.RefreshAsync(playlistIds);
+                
+                // ✅ After shell init: open pending deep link if any
+                await _sp.GetRequiredService<IDeepLinkRouter>().TryProcessPendingAsync();
                 
                 // For later
                 // await Task.WhenAll(

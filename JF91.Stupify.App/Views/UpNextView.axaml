@@ -12,7 +12,10 @@
       <Button DockPanel.Dock="Right" Content="Clear" Command="{Binding ClearCommand}" Height="34"/>
     </DockPanel>
 
-    <ListBox ItemsSource="{Binding Items}">
+    <ListBox ItemsSource="{Binding Items}"
+             Background="{StaticResource BrushSurface}"
+             Padding="0"
+             Margin="0">
       <ListBox.ItemTemplate>
         <DataTemplate>
           <Border Padding="12" Margin="0,6" CornerRadius="12" Background="#10101010">

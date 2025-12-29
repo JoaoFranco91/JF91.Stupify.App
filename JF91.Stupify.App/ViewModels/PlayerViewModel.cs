@@ -13,8 +13,10 @@ using JF91.Stupify.App.Core.Abstractions.Favorite;
 using JF91.Stupify.App.Core.Abstractions.Navigation;
 using JF91.Stupify.App.Core.Abstractions.Playback;
 using JF91.Stupify.App.Core.Abstractions.Playlist;
+using JF91.Stupify.App.Core.Abstractions.Sharing;
 using JF91.Stupify.App.Core.DTOs.Track;
 using JF91.Stupify.App.Core.Enums;
+using JF91.Stupify.App.Infrastructure.Sharing;
 
 namespace JF91.Stupify.App.ViewModels;
 
@@ -32,6 +34,7 @@ public sealed partial class PlayerViewModel : ViewModelBase
     private readonly IPlaybackSettings _settings;
     private readonly IPlaylistTrackMembership _playlistMembership;
     private readonly IPlayerSheetActions _sheetActions;
+    private readonly IShareService _share;
 
     [ObservableProperty] private TrackDto? _track;
     [ObservableProperty] private bool _isFavorite;
@@ -108,7 +111,8 @@ public sealed partial class PlayerViewModel : ViewModelBase
         IPlaybackQueue queue,
         IPlaybackSettings settings,
         IPlaylistTrackMembership playlistMembership,
-        IPlayerSheetActions sheetActions)
+        IPlayerSheetActions sheetActions,
+        IShareService share)
     {
         _player = player;
         _favorites = favorites;
@@ -117,6 +121,7 @@ public sealed partial class PlayerViewModel : ViewModelBase
         _settings = settings;
         _playlistMembership = playlistMembership;
         _sheetActions = sheetActions;
+        _share = share;
 
         if (_player is INotifyPropertyChanged npc)
         {
@@ -534,10 +539,10 @@ public sealed partial class PlayerViewModel : ViewModelBase
     [RelayCommand]
     private async Task ShareAsync(CancellationToken ct = default)
     {
-        // We’ll implement via platform share service later.
-        // For now, you can route it to Shell actions too:
-        // await _sheetActions.ShareTrackAsync(Track, ct);
-        await Task.CompletedTask;
+        if (Track is null) return;
+
+        var link = ShareLinkBuilder.Track(Track.Id);
+        await _share.ShareTextAsync(link, title: $"Share {Track.Title}", ct);
     }
 
     private static string FormatTime(int seconds)

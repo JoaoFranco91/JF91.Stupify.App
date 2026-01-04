@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using JF91.Stupify.App.Core.Abstractions.Favorite;
@@ -30,6 +31,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
     private readonly IPlayerViewModelFactory _playerFactory;
     private readonly IPlaybackQueue _queue;
     private readonly IPlaylistTrackMembership _playlistTrackMembership;
+    private readonly IFavoritesRefreshBus _favoritesBus;
     private readonly IShellNavigator _shell;
     private readonly AddToPlaylistOverlayViewModel _addToPlaylist;
 
@@ -57,6 +59,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
         IPlayerViewModelFactory playerFactory, 
         IPlaybackQueue queue, 
         IPlaylistTrackMembership playlistTrackMembership, 
+        IFavoritesRefreshBus favoritesBus,
         IShellNavigator shell,
         AddToPlaylistOverlayViewModel addToPlaylist)
     {
@@ -67,8 +70,11 @@ public sealed partial class LibraryViewModel : ViewModelBase
         _playerFactory = playerFactory;
         _queue = queue;
         _playlistTrackMembership = playlistTrackMembership;
+        _favoritesBus = favoritesBus;
         _shell = shell;
         _addToPlaylist = addToPlaylist;
+        
+        _favoritesBus.FavoriteChanged += OnFavoriteChanged;
     }
     
     public async Task EnsureLoadedAsync(CancellationToken ct = default)
@@ -309,10 +315,33 @@ public sealed partial class LibraryViewModel : ViewModelBase
     {
         foreach (var t in tracks)
         {
-            var row = new TrackRowViewModel(t, _fav, _player, _queue, _playlistTrackMembership);
+            var row = new TrackRowViewModel(
+                t, 
+                _fav, 
+                _player, 
+                _queue, 
+                _playlistTrackMembership,
+                _favoritesBus);
             Items.Add(row);
 
             _ = row.LoadFavoriteAsync(ct); // ct here is linked.Token from LoadAsync/LoadMoreAsync
         }
+    }
+    
+    private void OnFavoriteChanged(long trackId, bool isFavorite)
+    {
+        // Ensure we update UI safely
+        _ = Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            var row = Items.FirstOrDefault(x => x.Track.Id == trackId);
+            if (row != null)
+                row.IsFavorite = isFavorite;
+        });
+    }
+    
+    public override void Dispose()
+    {
+        _favoritesBus.FavoriteChanged -= OnFavoriteChanged;
+        base.Dispose();
     }
 }

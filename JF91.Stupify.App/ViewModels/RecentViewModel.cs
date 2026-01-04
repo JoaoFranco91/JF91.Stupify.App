@@ -1,13 +1,16 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using JF91.Stupify.App.Core.Abstractions.Favorite;
 using JF91.Stupify.App.Core.Abstractions.Navigation;
 using JF91.Stupify.App.Core.Abstractions.Playback;
+using JF91.Stupify.App.Core.Abstractions.Playlist;
 using JF91.Stupify.App.Core.Abstractions.Track;
 using JF91.Stupify.App.Core.DTOs.Playback;
 using JF91.Stupify.App.Core.DTOs.Track;
@@ -25,13 +28,47 @@ public sealed partial class RecentViewModel : ViewModelBase
     private readonly IPlayerViewModelFactory _playerFactory;
     private readonly IPlaybackEngine _player;
     private readonly IPlaybackQueue _queue;
+    private readonly IPlaylistTrackMembership _playlistMembership;
+    private readonly IFavoritesRefreshBus _favoritesBus;
+    
+    public IPlaybackEngine Player => _player;
 
-    public ObservableCollection<PlaybackRecentItemDto> Items { get; } = new();
+    public ObservableCollection<TrackRowViewModel> Items { get; } = new();
 
     [ObservableProperty] private bool _isBusy;
+    [ObservableProperty] private bool _isLoadingMore;
     [ObservableProperty] private string? _error;
+    [ObservableProperty] private string? _searchQuery;
+    [ObservableProperty] private TrackRowViewModel? _selectedItem;
+    
+    public IEnumerable<TrackRowViewModel> FilteredItems
+    {
+        get
+        {
+            var q = Items.AsEnumerable();
+            var s = SearchQuery?.Trim();
+
+            if (!string.IsNullOrWhiteSpace(s))
+            {
+                q = q.Where(r =>
+                    (!string.IsNullOrWhiteSpace(r.Track.Title) && r.Track.Title.Contains(s, StringComparison.OrdinalIgnoreCase)) ||
+                    (!string.IsNullOrWhiteSpace(r.Track.Artist) && r.Track.Artist.Contains(s, StringComparison.OrdinalIgnoreCase)) ||
+                    (!string.IsNullOrWhiteSpace(r.Track.Album) && r.Track.Album.Contains(s, StringComparison.OrdinalIgnoreCase)));
+            }
+
+            return q;
+        }
+    }
 
     private bool _loadedOnce;
+    
+    // paging state
+    private int _page = 1;
+    private const int _pageSize = 10;
+    private bool _hasMore = true;
+    
+    // optional: prevent stale parallel loads
+    private CancellationTokenSource? _loadCts;
 
     public RecentViewModel(
         IPlaybackApi playback,
@@ -41,7 +78,9 @@ public sealed partial class RecentViewModel : ViewModelBase
         INavigationService nav,
         IPlayerViewModelFactory playerFactory,
         IPlaybackEngine player,
-        IPlaybackQueue queue)
+        IPlaybackQueue queue,
+        IPlaylistTrackMembership playlistMembership,
+        IFavoritesRefreshBus favoritesBus)
     {
         _playback = playback;
         _tracks = tracks;
@@ -52,6 +91,10 @@ public sealed partial class RecentViewModel : ViewModelBase
         _playerFactory = playerFactory;
         _player = player;
         _queue = queue;
+        _playlistMembership = playlistMembership;
+        _favoritesBus = favoritesBus;
+        
+        _favoritesBus.FavoriteChanged += OnFavoriteChanged;
     }
 
     public async Task EnsureLoadedAsync(CancellationToken ct = default)
@@ -66,28 +109,44 @@ public sealed partial class RecentViewModel : ViewModelBase
     public async Task RefreshAsync(CancellationToken ct = default)
     {
         if (IsBusy) return;
+        
+        // cancel any in-flight paging call
+        _loadCts?.Cancel();
+        _loadCts = new CancellationTokenSource();
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _loadCts.Token);
 
         Error = null;
         IsBusy = true;
+        IsLoadingMore = false;
 
         try
         {
-            var resp = await _playback.RecentAsync(new PlaybackRecentRequestDto
-            {
-                Page = 1,
-                PageSize = 50
-            }, ct);
+            // full reload
+            foreach (var old in Items) old.Dispose();
+            Items.Clear();
+
+            ResetPaging();
+            
+            var resp = await _playback.RecentAsync(BuildRequest(page: 1), linked.Token);
 
             if (!resp.Success || resp.Data is null)
             {
                 Error = resp.Message;
-                Items.Clear();
+                _hasMore = false;
+                OnPropertyChanged(nameof(FilteredItems));
                 return;
             }
+            
+            AppendRows(resp.Data, linked.Token);
 
-            Items.Clear();
-            foreach (var x in resp.Data)
-                Items.Add(x);
+            _hasMore = resp.Data.Count >= _pageSize;
+            _page = 1;
+
+            OnPropertyChanged(nameof(FilteredItems));
+        }
+        catch (OperationCanceledException)
+        {
+            // ignore
         }
         catch (Exception ex)
         {
@@ -98,22 +157,117 @@ public sealed partial class RecentViewModel : ViewModelBase
             IsBusy = false;
         }
     }
+    
+    [RelayCommand]
+    public async Task LoadMoreAsync(CancellationToken ct = default)
+    {
+        if (IsBusy || IsLoadingMore) return;
+        if (!_hasMore) return;
+
+        IsLoadingMore = true;
+
+        _loadCts?.Cancel();
+        _loadCts = new CancellationTokenSource();
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _loadCts.Token);
+
+        Error = null;
+
+        try
+        {
+            var nextPage = _page + 1;
+
+            var resp = await _playback.RecentAsync(BuildRequest(nextPage), linked.Token);
+
+            if (!resp.Success || resp.Data is null)
+            {
+                Error = resp.Message;
+                return;
+            }
+
+            if (resp.Data.Count == 0)
+            {
+                _hasMore = false;
+                return;
+            }
+
+            AppendRows(resp.Data, linked.Token);
+
+            _page = nextPage;
+            _hasMore = resp.Data.Count >= _pageSize;
+
+            OnPropertyChanged(nameof(FilteredItems));
+        }
+        catch (OperationCanceledException)
+        {
+            // ignore
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+        finally
+        {
+            IsLoadingMore = false;
+        }
+    }
+    
+    private PlaybackRecentRequestDto BuildRequest(int page) => new()
+    {
+        Page = page,
+        PageSize = _pageSize,
+        SortBy = "title",
+        SortDir = "asc"
+    };
+    
+    private void ResetPaging()
+    {
+        _page = 1;
+        _hasMore = true;
+    }
+    
+    private void AppendRows(IReadOnlyList<PlaybackRecentItemDto> recents, CancellationToken ct)
+    {
+        foreach (var x in recents)
+        {
+            var t = new TrackDto
+            {
+                Id = x.TrackId,
+                Title = x.Title,
+                Artist = x.Artist,
+                Album = x.Album
+            };
+
+            var row = new TrackRowViewModel(
+                t,
+                _fav,
+                _player,
+                _queue,
+                _playlistMembership,
+                _favoritesBus);
+
+            Items.Add(row);
+
+            _ = row.LoadFavoriteAsync(ct);
+        }
+    }
+    
+    [RelayCommand]
+    private async Task RowTappedAsync(TrackRowViewModel row, CancellationToken ct = default)
+    {
+        if (row is null) return;
+        await PlayAsync(row, ct);
+        SelectedItem = null;
+    }
 
     [RelayCommand]
-    public Task PlayAsync(PlaybackRecentItemDto item, CancellationToken ct = default)
-        => PlayInternalAsync(item, startPositionSeconds: 0, ct);
-
-    [RelayCommand]
-    public Task ResumeAsync(PlaybackRecentItemDto item, CancellationToken ct = default)
-        => PlayInternalAsync(item, startPositionSeconds: item.PositionSeconds, ct);
-
-    private async Task PlayInternalAsync(PlaybackRecentItemDto item, int startPositionSeconds, CancellationToken ct)
+    public async Task PlayAsync(TrackRowViewModel row, CancellationToken ct = default)
     {
         Error = null;
 
         try
         {
-            var trackResp = await _tracks.GetByIdAsync(item.TrackId, ct);
+            // fetch full track for playback
+            var trackResp = await _tracks.GetByIdAsync(row.Track.Id, ct);
             if (!trackResp.Success || trackResp.Data is null)
             {
                 Error = trackResp.Message;
@@ -122,36 +276,7 @@ public sealed partial class RecentViewModel : ViewModelBase
 
             var track = trackResp.Data;
 
-            await _queue.PlayQueueAsync(new List<TrackDto> { track }, startIndex: 0, ct);
-            if (startPositionSeconds > 0)
-                await _player.SeekAsync(startPositionSeconds, ct);
-
-            _nav.NavigateTo(_playerFactory.Create(track));
-        }
-        catch (Exception ex)
-        {
-            Error = ex.Message;
-        }
-    }
-
-    // ✅ NEW: toggle favorite from Recent row
-    [RelayCommand]
-    public async Task ToggleFavoriteAsync(PlaybackRecentItemDto item, CancellationToken ct = default)
-    {
-        Error = null;
-
-        try
-        {
-            var trackResp = await _tracks.GetByIdAsync(item.TrackId, ct);
-            if (!trackResp.Success || trackResp.Data is null)
-            {
-                Error = trackResp.Message;
-                return;
-            }
-
-            var r = await _fav.ToggleAsync(trackResp.Data.Id, ct);
-            if (!r.Success)
-                Error = r.Message;
+            await _queue.PlayQueueAsync(new List<TrackDto> { track }, 0, ct);
         }
         catch (Exception ex)
         {
@@ -161,13 +286,13 @@ public sealed partial class RecentViewModel : ViewModelBase
 
     // ✅ NEW: open “Add to playlist” overlay from Recent row
     [RelayCommand]
-    public async Task AddToPlaylistAsync(PlaybackRecentItemDto item, CancellationToken ct = default)
+    public async Task AddToPlaylistAsync(TrackRowViewModel row, CancellationToken ct = default)
     {
         Error = null;
 
         try
         {
-            var trackResp = await _tracks.GetByIdAsync(item.TrackId, ct);
+            var trackResp = await _tracks.GetByIdAsync(row.Track.Id, ct);
             if (!trackResp.Success || trackResp.Data is null)
             {
                 Error = trackResp.Message;
@@ -180,5 +305,31 @@ public sealed partial class RecentViewModel : ViewModelBase
         {
             Error = ex.Message;
         }
+    }
+    
+    partial void OnSearchQueryChanged(string? value) => OnPropertyChanged(nameof(FilteredItems));
+    
+    private void OnFavoriteChanged(long trackId, bool isFavorite)
+    {
+        _ = Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            foreach (var row in Items.Where(x => x.Track.Id == trackId))
+                row.IsFavorite = isFavorite;
+        });
+    }
+
+    public override void Dispose()
+    {
+        _favoritesBus.FavoriteChanged -= OnFavoriteChanged;
+
+        // also cancel pending load
+        _loadCts?.Cancel();
+        _loadCts?.Dispose();
+        _loadCts = null;
+
+        // dispose rows
+        foreach (var r in Items) r.Dispose();
+
+        base.Dispose();
     }
 }

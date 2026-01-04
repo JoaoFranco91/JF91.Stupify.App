@@ -1,4 +1,5 @@
 ﻿using JF91.Stupify.App.Core.Abstractions.Auth;
+using JF91.Stupify.App.Core.Abstractions.Favorite;
 using JF91.Stupify.App.Core.Abstractions.Navigation;
 using JF91.Stupify.App.Core.Abstractions.Playback;
 using JF91.Stupify.App.Core.Abstractions.Playlist;
@@ -31,6 +32,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IPlaylistsRefreshBus, PlaylistsRefreshBus>();
         services.AddSingleton<IPlaylistTrackMembership, PlaylistTrackMembership>();
         services.AddSingleton<IMyPlaylistsState, MyPlaylistsState>();
+        
+        services.AddSingleton<IFavoritesRefreshBus, FavoritesRefreshBus>();
 
         services.AddSingleton<PlaybackReporter>();
         services.AddSingleton<PlaybackResumeService>();

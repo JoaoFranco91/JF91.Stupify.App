@@ -36,10 +36,11 @@ public sealed partial class PlaylistsViewModel : ViewModelBase
     private readonly PlaylistInvitesOverlayViewModel _invites;
     public PlaylistInvitesOverlayViewModel Invites => _invites;
 
-
     [ObservableProperty] private bool _isLoading;
+    [ObservableProperty] private bool _isLoadingMore; 
     [ObservableProperty] private string? _error;
     
+    [ObservableProperty] private string? _searchQuery;
     [ObservableProperty] private bool _showPublicOnly; // filter
     [ObservableProperty] private string _newName = "";
     [ObservableProperty] private string _newDescription = "";
@@ -47,9 +48,27 @@ public sealed partial class PlaylistsViewModel : ViewModelBase
     [ObservableProperty] private bool _newIsPublic;
     
     private bool _loadedOnce;
-    public string InvitesButtonText => InviteCount > 0 ? $"Invites ({InviteCount})" : "Invites";
+    public string InvitesButtonText => InviteCount > 0 
+        ? $"Invites ({InviteCount})" 
+        : "Invites";
+    public string InvitesButtonSuffix => InviteCount > 0 
+        ? $" ({InviteCount})" 
+        : "";
+    
+    public string SearchWatermark => ShowPublicOnly 
+        ? "Search public playlists" 
+        : "Search my playlists";
+    
+    // paging state
+    private int _page = 1;
+    private const int _pageSize = 10;
+    private bool _hasMore = true;
+    
+    // optional: prevent stale parallel loads
+    private CancellationTokenSource? _loadCts;
 
-    public PlaylistsViewModel(
+    public PlaylistsViewModel
+    (
         AuthSession session,
         IPlaylistsApi playlists,
         ITracksApi tracks,
@@ -59,7 +78,8 @@ public sealed partial class PlaylistsViewModel : ViewModelBase
         IPlaylistsRefreshBus  refreshBus,
         IMyPlaylistsState  myPlaylistsState,
         IShellNavigator shell,
-        PlaylistInvitesOverlayViewModel invites)
+        PlaylistInvitesOverlayViewModel invites
+    )
     {
         _session = session;
         _playlists = playlists;
@@ -87,37 +107,141 @@ public sealed partial class PlaylistsViewModel : ViewModelBase
     {
         if (IsLoading) return;
 
+        // cancel any in-flight paging call
+        _loadCts?.Cancel();
+        _loadCts = new CancellationTokenSource();
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _loadCts.Token);
+
         Error = null;
         IsLoading = true;
+        IsLoadingMore = false;
 
         try
         {
-            var resp = await _playlists.MyAsync(ct);
+            Items.Clear();
+            ResetPaging();
+
+            var resp = await _playlists.MyAsync(BuildRequest(page: 1), linked.Token);
             if (!resp.Success || resp.Data is null)
             {
                 Error = resp.Message;
-                Items.Clear();
+                _hasMore = false;
+                OnPropertyChanged(nameof(FilteredItems));
                 return;
             }
 
-            var myUserId = _session.CurrentUser?.Id ?? 0;
+            AppendRows(resp.Data);
 
-            Items.Clear();
-            foreach (var p in resp.Data)
+            _hasMore = resp.Data.Count >= _pageSize;
+            _page = 1;
+
+            // keep state updated for other parts of the app
+            _myPlaylistsState.Set(Items.Select(p => p.Id));
+
+            // refresh invites count (only on full reload)
+            var invites = await _playlists.GetMyInvitesAsync(linked.Token);
+            InviteCount = (invites.Success && invites.Data != null) ? invites.Data.Count : 0;
+
+            OnPropertyChanged(nameof(FilteredItems));
+        }
+        catch (OperationCanceledException)
+        {
+            // ignore
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+    
+    [RelayCommand]
+    public async Task LoadMoreAsync(CancellationToken ct = default)
+    {
+        if (IsLoading || IsLoadingMore) return;
+        if (!_hasMore) return;
+
+        IsLoadingMore = true;
+
+        _loadCts?.Cancel();
+        _loadCts = new CancellationTokenSource();
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _loadCts.Token);
+
+        Error = null;
+
+        try
+        {
+            var nextPage = _page + 1;
+
+            var resp = await _playlists.MyAsync(BuildRequest(nextPage), linked.Token);
+            if (!resp.Success || resp.Data is null)
             {
-                p.IsOwnedByMe = (myUserId != 0 && p.OwnerUserId == myUserId);
-                p.IsJoined = !p.IsOwnedByMe;
-                ApplyOwnershipFlags(p);
-                Items.Add(p);
+                Error = resp.Message;
+                return; // keep _hasMore as-is
             }
+
+            if (resp.Data.Count == 0)
+            {
+                _hasMore = false;
+                return;
+            }
+
+            AppendRows(resp.Data);
+
+            _page = nextPage;
+            _hasMore = resp.Data.Count >= _pageSize;
 
             _myPlaylistsState.Set(Items.Select(p => p.Id));
 
-            var invites = await _playlists.GetMyInvitesAsync(ct);
-            InviteCount = (invites.Success && invites.Data != null) ? invites.Data.Count : 0;
+            OnPropertyChanged(nameof(FilteredItems));
         }
-        catch (Exception ex) { Error = ex.Message; }
-        finally { IsLoading = false; }
+        catch (OperationCanceledException)
+        {
+            // ignore
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+        finally
+        {
+            IsLoadingMore = false;
+        }
+    }
+    
+    private void ResetPaging()
+    {
+        _page = 1;
+        _hasMore = true;
+    }
+
+    private MyPlaylistsRequestDto BuildRequest(int page) => new()
+    {
+        Page = page,
+        PageSize = _pageSize,
+        SortBy = "updated_at",
+        SortDir = "desc"
+    };
+
+    private void AppendRows(IReadOnlyList<PlaylistDto> playlists)
+    {
+        var myUserId = _session.CurrentUser?.Id ?? 0;
+
+        foreach (var p in playlists)
+        {
+            // avoid duplicates across pages
+            if (Items.Any(x => x.Id == p.Id))
+                continue;
+
+            p.IsOwnedByMe = (myUserId != 0 && p.OwnerUserId == myUserId);
+            p.IsJoined = !p.IsOwnedByMe;
+            ApplyOwnershipFlags(p);
+
+            Items.Add(p);
+        }
     }
     
     [RelayCommand]
@@ -188,6 +312,7 @@ public sealed partial class PlaylistsViewModel : ViewModelBase
             NewIsPublic = false;
 
             await LoadAsync(ct);
+            _shell.CloseCreatePlaylist();
         }
         catch (Exception ex) { Error = ex.Message; }
     }
@@ -205,11 +330,36 @@ public sealed partial class PlaylistsViewModel : ViewModelBase
         catch (Exception ex) { Error = ex.Message; }
     }
     
-    public IEnumerable<PlaylistDto> FilteredItems =>
-        ShowPublicOnly ? Items.Where(x => x.IsPublic) : Items;
+    public IEnumerable<PlaylistDto> FilteredItems
+    {
+        get
+        {
+            IEnumerable<PlaylistDto> q = Items;
+
+            if (ShowPublicOnly)
+                q = q.Where(x => x.IsPublic);
+
+            var s = SearchQuery?.Trim();
+            if (!string.IsNullOrWhiteSpace(s))
+            {
+                q = q.Where(p =>
+                    (!string.IsNullOrWhiteSpace(p.Name) && p.Name.Contains(s, StringComparison.OrdinalIgnoreCase)) ||
+                    (!string.IsNullOrWhiteSpace(p.Description) && p.Description.Contains(s, StringComparison.OrdinalIgnoreCase)));
+            }
+
+            return q;
+        }
+    }
+    
+    partial void OnSearchQueryChanged(string? value)
+        => OnPropertyChanged(nameof(FilteredItems));
 
     partial void OnShowPublicOnlyChanged(bool value)
-        => OnPropertyChanged(nameof(FilteredItems));
+    {
+        SearchQuery = string.Empty;
+        OnPropertyChanged(nameof(FilteredItems));
+        OnPropertyChanged(nameof(SearchWatermark)); // ✅ watermark changes with toggle
+    }
     
     private Task OnRefreshRequestedAsync()
     {
@@ -224,7 +374,13 @@ public sealed partial class PlaylistsViewModel : ViewModelBase
     [RelayCommand]
     private async Task OpenInvitesAsync(CancellationToken ct = default)
     {
-        await _invites.OpenAsync(ct);
+        await _shell.OpenInvitesAsync(ct);
+    }
+    
+    [RelayCommand]
+    private async Task OpenCreatePlaylistAsync(CancellationToken ct = default)
+    {
+        await _shell.OpenCreatePlaylistAsync(ct);
     }
     
     [RelayCommand]
@@ -251,7 +407,11 @@ public sealed partial class PlaylistsViewModel : ViewModelBase
         catch (Exception ex) { Error = ex.Message; }
     }
     
-    partial void OnInviteCountChanged(int value) => OnPropertyChanged(nameof(InvitesButtonText));
+    partial void OnInviteCountChanged(int value)
+    {
+        OnPropertyChanged(nameof(InvitesButtonText));     // you can keep it for now
+        OnPropertyChanged(nameof(InvitesButtonSuffix));   // ✅ new
+    }
     
     public bool IsOwner(PlaylistDto p) => _session.CurrentUser != null && p.OwnerUserId == _session.CurrentUser.Id;
     
@@ -262,5 +422,13 @@ public sealed partial class PlaylistsViewModel : ViewModelBase
         var myUserId = _session.CurrentUser?.Id ?? 0;
         p.IsOwnedByMe = (myUserId != 0 && p.OwnerUserId == myUserId);
         p.IsJoined = !p.IsOwnedByMe;
+    }
+    
+    public override void Dispose()
+    {
+        _refreshBus.RefreshRequested -= OnRefreshRequestedAsync;
+        _loadCts?.Cancel();
+        _loadCts?.Dispose();
+        base.Dispose();
     }
 }

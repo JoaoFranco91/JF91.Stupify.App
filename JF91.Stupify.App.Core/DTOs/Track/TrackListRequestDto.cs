@@ -10,8 +10,8 @@ public class TrackListRequestDto
     public string? Genre { get; set; }
     public int? Year { get; set; }
 
-    public string? SortBy { get; set; }
-    public string? SortDir { get; set; }
+    public string? SortBy { get; set; } = "title";
+    public string? SortDir { get; set; } = "asc";
 
     [Range(1, int.MaxValue)]
     public int Page { get; set; } = 1;

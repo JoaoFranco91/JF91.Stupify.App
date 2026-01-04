@@ -7,6 +7,15 @@
     <Application.Resources>
         <converters:EnumEqualsConverter x:Key="EnumEquals"/>
         <converters:BoolToClassConverter x:Key="BoolToClass"/>
+        <converters:PublicYesNoConverter x:Key="PublicYesNoConverter"/>
+        <converters:MemberRoleBadgeConverter x:Key="MemberRoleBadgeConverter"/>
+        <converters:MemberRoleBadgeBrushConverter x:Key="MemberRoleBadgeBrushConverter"/>
+        <converters:CanManageToRankConverter x:Key="CanManageToRankConverter"/>
+        <converters:CanManageToNewMemberLabelConverter x:Key="CanManageToNewMemberLabelConverter"/>
+        
+        <converters:TrackInCurrentPlaylistConverter x:Key="TrackInCurrentPlaylistConverter"/>
+        <converters:BoolToAddRemoveLabelConverter x:Key="BoolToAddRemoveLabelConverter"/>
+        <converters:BoolToAddRemoveIconConverter x:Key="BoolToAddRemoveIconConverter"/>
     </Application.Resources>
 
     <Application.Styles>

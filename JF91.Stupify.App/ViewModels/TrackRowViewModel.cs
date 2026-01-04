@@ -20,6 +20,7 @@ public sealed partial class TrackRowViewModel : ViewModelBase
     private readonly IPlaybackEngine _player;
     private readonly IPlaybackQueue _queue;
     private readonly IPlaylistTrackMembership _playlistMembership;
+    private readonly IFavoritesRefreshBus _favoritesBus;
 
     public TrackDto Track { get; }
 
@@ -43,13 +44,15 @@ public sealed partial class TrackRowViewModel : ViewModelBase
         IFavoritesApi fav, 
         IPlaybackEngine player, 
         IPlaybackQueue queue,
-        IPlaylistTrackMembership playlistMembership)
+        IPlaylistTrackMembership playlistMembership,
+        IFavoritesRefreshBus favoritesBus)
     {
         Track = track;
         _fav = fav;
         _player = player;
         _queue = queue;
         _playlistMembership = playlistMembership;
+        _favoritesBus = favoritesBus;
 
         // initial value
         UpdateIsPlaying();
@@ -87,8 +90,12 @@ public sealed partial class TrackRowViewModel : ViewModelBase
         try
         {
             var r = await _fav.ToggleAsync(Track.Id, ct);
-            if (r.Success && r.Data != null)
-                IsFavorite = r.Data.IsFavorite;
+
+            if (!r.Success && r.Data == null)
+                return;
+            
+            IsFavorite = r.Data.IsFavorite;
+            _favoritesBus.PublishFavoriteChanged(Track.Id, IsFavorite);
         }
         finally
         {
@@ -125,13 +132,11 @@ public sealed partial class TrackRowViewModel : ViewModelBase
     
     private void UpdateIsPlaying() => IsPlaying = _player.Current?.Id == Track.Id;
     
-    private void UpdateIsInQueue()
-        => IsInQueue = _queue.ContainsTrack(Track.Id);
+    private void UpdateIsInQueue() => IsInQueue = _queue.ContainsTrack(Track.Id);
     
     private void OnPlaylistMembershipChanged(object? s, EventArgs e) => UpdateIsInAnyPlaylist();
 
-    private void UpdateIsInAnyPlaylist()
-        => IsInAnyPlaylist = _playlistMembership.ContainsTrack(Track.Id);
+    private void UpdateIsInAnyPlaylist() => IsInAnyPlaylist = _playlistMembership.ContainsTrack(Track.Id);
 
     public void Dispose()
     {
@@ -139,7 +144,6 @@ public sealed partial class TrackRowViewModel : ViewModelBase
         _queue.QueueChanged -= OnQueueChanged;
         _playlistMembership.Changed -= OnPlaylistMembershipChanged;
     }
-
     
     private static FontFamily GetFont(string key)
     {

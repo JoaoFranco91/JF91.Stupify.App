@@ -56,6 +56,7 @@
 
     <SolidColorBrush x:Key="BrushBg" Color="{StaticResource JpsBlack}"/>
     <SolidColorBrush x:Key="BrushSurface" Color="#FF161616"/>
+    <SolidColorBrush x:Key="BrushSurface2" Color="#202020"/>
     <SolidColorBrush x:Key="BrushGold" Color="{StaticResource JpsGold}"/>
     <SolidColorBrush x:Key="BrushText" Color="{StaticResource JpsWhite}"/>
     <SolidColorBrush x:Key="BrushMuted" Color="{StaticResource JpsMuted}"/>
@@ -75,6 +76,7 @@
     <x:Double x:Key="Fs20">20</x:Double>
     
     <Thickness x:Key="TabBottomInset">0,0,0,-140</Thickness>
+    <Thickness x:Key="PlaylistsTabBottomInset">0,0,0,-230</Thickness>
     
     <!-- FontAwesome 6 Pro -->
     <FontFamily x:Key="FaBrands">avares://JF91.Stupify.App/Assets/Fonts/FontAwesome/fa6-brands-regular-400.otf#Font Awesome 6 Brands</FontFamily>
@@ -346,6 +348,7 @@
   <!-- ========================================== -->
   
   <!-- INIT: PLAYING TRACK STYLE (Library/Playlists/etc) -->
+  <!-- 
   <Style Selector="ListBoxItem.PlayingRow">
     <Setter Property="Background" Value="Black"/>
   </Style>
@@ -367,7 +370,7 @@
   <Style Selector="ListBoxItem.PlayingRow:selected /template/ ContentPresenter">
     <Setter Property="Background" Value="Black"/>
   </Style>
-
+  -->
   <!-- END: PLAYING TRACK STYLE (Library/Playlists/etc) -->
   
   <!-- INIT: GLOBAL LISTBOX ITEM STYLE -->
@@ -378,6 +381,7 @@
     <Setter Property="Margin" Value="0"/>
     <Setter Property="Padding" Value="0"/>
   </Style>
+  <!--
   <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
     <Setter Property="Background" Value="#500F0F0F"/>
   </Style>
@@ -394,6 +398,7 @@
   <Style Selector="ListBoxItem:pressed /template/ ContentPresenter">
     <Setter Property="Background" Value="#500F0F0F"/>
   </Style>
+  -->
   <!-- END: GLOBAL LISTBOX ITEM STYLE -->
   
   <!-- ========================================== -->

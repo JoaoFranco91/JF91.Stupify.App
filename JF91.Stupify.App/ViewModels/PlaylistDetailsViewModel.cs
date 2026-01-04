@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using JF91.Stupify.App.Core.Abstractions.Favorite;
@@ -33,8 +34,11 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
     private readonly IPlaybackQueue _queue;
     private readonly IMyPlaylistsState _myPlaylistsState;
     private readonly IPlaylistTrackMembership _playlistTrackMembership;
+    private readonly IFavoritesRefreshBus _favoritesBus;
     private readonly INavigationService _nav;
     private readonly IPlayerViewModelFactory _playerFactory;
+    
+    public IPlaybackEngine Player => _player;
     
     private readonly TrackSearchOverlayViewModel _search;
     public TrackSearchOverlayViewModel Search => _search;
@@ -49,14 +53,39 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
     [ObservableProperty] private bool _isPublic;
     [ObservableProperty] private bool _isLoading;
     [ObservableProperty] private string? _error;
+    [ObservableProperty] private string? _searchQuery;
     [ObservableProperty] private PlaylistDetailsDto? _playlist;
-    [ObservableProperty] private string _addTrackIdText = "";
 
     public Action? RequestClose { get; set; }
     public ObservableCollection<TrackRowViewModel> Tracks { get; } = new();
     public bool CanEdit => CanManage;
-    public string PermissionBadge => CanEdit ? "Manager" : "Read-only";
-    public double PermissionBadgeOpacity => CanEdit ? 1.0 : 0.8;
+    // public string PermissionBadge => CanEdit ? "Manager" : "Read-only";
+    // public double PermissionBadgeOpacity => CanEdit ? 1.0 : 0.8;
+    
+    public IEnumerable<TrackRowViewModel> FilteredTracks
+    {
+        get
+        {
+            var q = Tracks.AsEnumerable();
+            var s = SearchQuery?.Trim();
+
+            if (!string.IsNullOrWhiteSpace(s))
+            {
+                q = q.Where(r =>
+                    (!string.IsNullOrWhiteSpace(r.Track.Title) &&
+                     r.Track.Title.Contains(s, StringComparison.OrdinalIgnoreCase)) ||
+                    (!string.IsNullOrWhiteSpace(r.Track.Artist) &&
+                     r.Track.Artist.Contains(s, StringComparison.OrdinalIgnoreCase))
+                );
+            }
+
+            return q;
+        }
+    }
+    
+    public string PublicToggleMenuText => IsPublic ? "Make private" : "Make public";
+    
+    public int PlaylistTracksVersion => Tracks.Count; // simple “version”
 
     public PlaylistDetailsViewModel(
         AuthSession session,
@@ -68,6 +97,7 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
         IPlaybackQueue queue,
         IMyPlaylistsState  myPlaylistsState,
         IPlaylistTrackMembership playlistTrackMembership,
+        IFavoritesRefreshBus favoritesBus,
         INavigationService nav,
         IPlayerViewModelFactory playerFactory,
         TrackSearchOverlayViewModel search,
@@ -83,11 +113,14 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
         _queue = queue;
         _myPlaylistsState = myPlaylistsState;
         _playlistTrackMembership = playlistTrackMembership;
+        _favoritesBus = favoritesBus;
         _nav = nav;
         _playerFactory = playerFactory;
         _search = search;
         _members = members;
         _share = share;
+        
+        _favoritesBus.FavoriteChanged += OnFavoriteChanged;
     }
     
     public async Task InitializeAsync(PlaylistDetailsNav nav, CancellationToken ct = default)
@@ -131,17 +164,23 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
 
         try
         {
+            foreach (var old in Tracks)
+                old.Dispose();
+            
             Tracks.Clear();
+            SearchQuery = "";
 
             var pl = await _playlists.GetByIdAsync(playlistId, ct);
             if (!pl.Success || pl.Data is null)
             {
                 Error = pl.Message;
                 Playlist = null;
+                OnPropertyChanged(nameof(FilteredTracks));
                 return;
             }
 
             Playlist = pl.Data;
+            
             var thisMember = Playlist.Members.FirstOrDefault(
                 x => x.Email == _session.CurrentUser.Email
             );
@@ -155,15 +194,24 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
                 var tr = await _tracks.GetByIdAsync(id, ct);
                 if (tr.Success && tr.Data is not null)
                 {
-                    var row = new TrackRowViewModel(tr.Data, _favorites, _player, _queue, _playlistTrackMembership);
+                    var row = new TrackRowViewModel(
+                        tr.Data, 
+                        _favorites, 
+                        _player, 
+                        _queue, 
+                        _playlistTrackMembership,
+                        _favoritesBus);
                     Tracks.Add(row);
                     _ = row.LoadFavoriteAsync(ct);
                 }
             }
+
+            OnPropertyChanged(nameof(FilteredTracks));
         }
         catch (Exception ex)
         {
             Error = ex.Message;
+            OnPropertyChanged(nameof(FilteredTracks));
         }
         finally
         {
@@ -174,23 +222,25 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
     [RelayCommand]
     private async Task PlayAllAsync(CancellationToken ct = default)
     {
-        if (Tracks.Count == 0) return;
+        var list = FilteredTracks.Select(x => x.Track).ToList();
+        if (list.Count == 0) return;
 
-        var list = Tracks.Select(x => x.Track).ToList();
         await _queue.PlayQueueAsync(list, 0, ct);
-
-        _nav.NavigateTo(_playerFactory.Create(list[0]));
     }
 
     [RelayCommand]
     private async Task PlayFromAsync(TrackRowViewModel row, CancellationToken ct = default)
     {
-        var list = Tracks.Select(x => x.Track).ToList();
+        if (row is null) return;
+
+        // ✅ Play from what user is currently seeing (filtered)
+        var list = FilteredTracks.Select(x => x.Track).ToList();
+        if (list.Count == 0) return;
+
         var idx = list.FindIndex(t => t.Id == row.Track.Id);
         if (idx < 0) idx = 0;
 
         await _queue.PlayQueueAsync(list, idx, ct);
-        _nav.NavigateTo(_playerFactory.Create(list[idx]));
     }
 
     [RelayCommand]
@@ -200,23 +250,25 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
         if (!CanManage) return;
 
         Error = null;
-        
+
         var idx = Tracks.IndexOf(row);
         if (idx < 0) return;
 
         Tracks.RemoveAt(idx);
+        OnPropertyChanged(nameof(FilteredTracks));
 
         try
         {
             var resp = await _playlists.RemoveTrackAsync(Playlist.Id, row.Track.Id, ct);
             if (!resp.Success)
             {
-                // rollback
                 Tracks.Insert(idx, row);
+                OnPropertyChanged(nameof(FilteredTracks));
                 Error = resp.Message;
                 return;
             }
 
+            row.Dispose();
             await SaveOrderAsync(ct);
             await _refreshBus.RequestRefreshAsync();
             await _playlistTrackMembership.RefreshAsync(_myPlaylistsState.PlaylistIds, ct);
@@ -224,6 +276,7 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
         catch (Exception ex)
         {
             Tracks.Insert(idx, row);
+            OnPropertyChanged(nameof(FilteredTracks));
             Error = ex.Message;
         }
     }
@@ -232,11 +285,12 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
     private async Task MoveUpAsync(TrackRowViewModel row, CancellationToken ct = default)
     {
         if (!CanManage) return;
-        
+
         var i = Tracks.IndexOf(row);
         if (i <= 0) return;
 
         Tracks.Move(i, i - 1);
+        OnPropertyChanged(nameof(FilteredTracks));
         await SaveOrderAsync(ct);
     }
 
@@ -244,58 +298,13 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
     private async Task MoveDownAsync(TrackRowViewModel row, CancellationToken ct = default)
     {
         if (!CanManage) return;
-        
+
         var i = Tracks.IndexOf(row);
         if (i < 0 || i >= Tracks.Count - 1) return;
 
         Tracks.Move(i, i + 1);
+        OnPropertyChanged(nameof(FilteredTracks));
         await SaveOrderAsync(ct);
-    }
-
-    [RelayCommand]
-    private async Task AddTrackAsync(CancellationToken ct = default)
-    {
-        if (Playlist is null) return;
-        if (!CanManage) return;
-
-        Error = null;
-
-        if (!int.TryParse(AddTrackIdText?.Trim(), out var trackId) || trackId <= 0)
-        {
-            Error = "Enter a valid Track ID.";
-            return;
-        }
-
-        try
-        {
-            var resp = await _playlists.AddTrackAsync(Playlist.Id, trackId, ct);
-            if (!resp.Success)
-            {
-                Error = resp.Message;
-                return;
-            }
-
-            // fetch track details and append
-            var tr = await _tracks.GetByIdAsync(trackId, ct);
-            if (!tr.Success || tr.Data is null)
-            {
-                Error = tr.Message;
-                return;
-            }
-
-            var row = new TrackRowViewModel(tr.Data, _favorites, _player, _queue, _playlistTrackMembership) { IsFavorite = false };
-            Tracks.Add(row);
-            _ = row.LoadFavoriteAsync(ct);
-
-            AddTrackIdText = "";
-            await SaveOrderAsync(ct);
-            await _refreshBus.RequestRefreshAsync();
-            await _playlistTrackMembership.RefreshAsync(_myPlaylistsState.PlaylistIds, ct);
-        }
-        catch (Exception ex)
-        {
-            Error = ex.Message;
-        }
     }
     
     [RelayCommand]
@@ -322,11 +331,11 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
                 return;
             }
 
-            // keep details screen updated
             Playlist.IsPublic = updated.Data.IsPublic;
             IsPublic = Playlist.IsPublic;
+            
+            OnPropertyChanged(nameof(PublicToggleMenuText));
 
-            // refresh playlists list (so it reflects new public/private)
             await _refreshBus.RequestRefreshAsync();
         }
         catch (Exception ex)
@@ -334,7 +343,6 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
             Error = ex.Message;
         }
     }
-
 
     private async Task SaveOrderAsync(CancellationToken ct)
     {
@@ -353,48 +361,136 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
     [RelayCommand]
     private async Task AddSelectedTrackAsync(TrackDto track, CancellationToken ct = default)
     {
-        if (Playlist.Id <= 0) return;
+        if (Playlist is null || Playlist.Id <= 0) return;
         if (!CanManage) return;
 
         Error = null;
-        
+
         if (Tracks.Any(x => x.Track.Id == track.Id))
         {
             Error = "Track already in playlist.";
             return;
         }
-        
-        var optimisticRow = new TrackRowViewModel(track, _favorites, _player, _queue, _playlistTrackMembership);
+
+        var optimisticRow = new TrackRowViewModel(
+            track,
+            _favorites,
+            _player,
+            _queue,
+            _playlistTrackMembership,
+            _favoritesBus);
+
         Tracks.Add(optimisticRow);
+        OnPropertyChanged(nameof(FilteredTracks));
         _ = optimisticRow.LoadFavoriteAsync(ct);
 
         try
         {
-            var resp = await _playlists.AddTrackAsync
-            (
-                Playlist.Id,
-                track.Id,
-                ct
-            );
+            var resp = await _playlists.AddTrackAsync(Playlist.Id, track.Id, ct);
             if (!resp.Success)
             {
-                // rollback
                 Tracks.Remove(optimisticRow);
+                optimisticRow.Dispose();
+                OnPropertyChanged(nameof(FilteredTracks));
                 Error = resp.Message;
                 return;
             }
+            
+            OnPropertyChanged(nameof(PlaylistTracksVersion));
 
             await SaveOrderAsync(ct);
             await _refreshBus.RequestRefreshAsync();
             await _playlistTrackMembership.RefreshAsync(_myPlaylistsState.PlaylistIds, ct);
-            _search.CloseOverlay();
         }
         catch (Exception ex)
         {
             Tracks.Remove(optimisticRow);
+            optimisticRow.Dispose();
+            OnPropertyChanged(nameof(FilteredTracks));
             Error = ex.Message;
         }
     }
+    
+    [RelayCommand]
+    private async Task RemoveSelectedTrackAsync(TrackDto track, CancellationToken ct = default)
+    {
+        if (track is null) return;
+        if (Playlist is null || Playlist.Id <= 0) return;
+        if (!CanManage) return;
+
+        Error = null;
+
+        // Must exist in current playlist to remove
+        var row = FindRow(track.Id);
+        if (row is null)
+        {
+            // Not an error; UI may be slightly stale
+            return;
+        }
+
+        // Optimistic UI remove
+        var idx = Tracks.IndexOf(row);
+        if (idx < 0) return;
+
+        Tracks.RemoveAt(idx);
+        OnPropertyChanged(nameof(FilteredTracks));
+
+        try
+        {
+            var resp = await _playlists.RemoveTrackAsync(Playlist.Id, (int)track.Id, ct);
+            if (!resp.Success)
+            {
+                // rollback
+                Tracks.Insert(idx, row);
+                OnPropertyChanged(nameof(FilteredTracks));
+                Error = resp.Message;
+                return;
+            }
+
+            // Now it’s really removed
+            row.Dispose();
+            
+            OnPropertyChanged(nameof(PlaylistTracksVersion));
+
+            await SaveOrderAsync(ct);
+            await _refreshBus.RequestRefreshAsync();
+            await _playlistTrackMembership.RefreshAsync(_myPlaylistsState.PlaylistIds, ct);
+
+            // Optional: keep search open (usually better UX)
+            // _search.CloseOverlay();
+        }
+        catch (Exception ex)
+        {
+            // rollback
+            Tracks.Insert(idx, row);
+            OnPropertyChanged(nameof(FilteredTracks));
+            Error = ex.Message;
+        }
+    }
+    
+    public bool ContainsTrackInCurrentPlaylist(long trackId)
+        => Tracks.Any(t => t.Track.Id == trackId);
+    
+    [RelayCommand]
+    private async Task ToggleTrackInPlaylistAsync(TrackDto track, CancellationToken ct = default)
+    {
+        if (track is null) return;
+
+        if (ContainsTrackInCurrentPlaylist(track.Id))
+        {
+            // REMOVE
+            await RemoveSelectedTrackAsync(track, ct); // call your existing remove logic/API
+        }
+        else
+        {
+            // ADD
+            await AddSelectedTrackAsync(track, ct);    // call your existing add logic/API
+        }
+
+        OnPropertyChanged(nameof(FilteredTracks));   // safe
+    }
+    
+    private TrackRowViewModel? FindRow(long trackId) => Tracks.FirstOrDefault(x => x.Track.Id == trackId);
 
     [RelayCommand]
     private async Task OpenMembersAsync(CancellationToken ct = default)
@@ -406,8 +502,8 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
     partial void OnCanManageChanged(bool value)
     {
         OnPropertyChanged(nameof(CanEdit));
-        OnPropertyChanged(nameof(PermissionBadge));
-        OnPropertyChanged(nameof(PermissionBadgeOpacity));
+        // OnPropertyChanged(nameof(PermissionBadge));
+        // OnPropertyChanged(nameof(PermissionBadgeOpacity));
     }
     
     [RelayCommand]
@@ -417,7 +513,6 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
 
         Error = null;
 
-        // Public playlist: no token required
         if (Playlist.IsPublic)
         {
             var link = ShareLinkBuilder.Playlist(Playlist.Id);
@@ -425,7 +520,6 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
             return;
         }
 
-        // Private playlist: request token from backend
         var tokenResp = await _playlists.CreateShareTokenAsync(Playlist.Id, ct);
         if (!tokenResp.Success || tokenResp.Data is null || string.IsNullOrWhiteSpace(tokenResp.Data.JoinToken))
         {
@@ -439,4 +533,34 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
 
     [RelayCommand]
     private void Back() => RequestClose?.Invoke();
+    
+    partial void OnSearchQueryChanged(string? value) => OnPropertyChanged(nameof(FilteredTracks));
+    
+    private void OnFavoriteChanged(long trackId, bool isFavorite)
+    {
+        // Update UI safely + update ALL duplicates in queue
+        _ = Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            foreach (var x in Tracks)
+            {
+                if (x.Track.Id == trackId)
+                    x.IsFavorite = isFavorite;
+            }
+        });
+    }
+    
+    partial void OnIsPublicChanged(bool value)
+    {
+        OnPropertyChanged(nameof(PublicToggleMenuText));
+    }
+    
+    public override void Dispose()
+    {
+        _favoritesBus.FavoriteChanged -= OnFavoriteChanged;
+
+        foreach (var r in Tracks)
+            r.Dispose();
+
+        base.Dispose();
+    }
 }

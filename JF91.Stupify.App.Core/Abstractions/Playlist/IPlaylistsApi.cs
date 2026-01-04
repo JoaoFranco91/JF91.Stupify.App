@@ -6,7 +6,7 @@ namespace JF91.Stupify.App.Core.Abstractions.Playlist;
 
 public interface IPlaylistsApi
 {
-    Task<ServiceResponse<List<PlaylistDto>>> MyAsync(CancellationToken ct = default);
+    Task<ServiceResponse<List<PlaylistDto>>> MyAsync(MyPlaylistsRequestDto request, CancellationToken ct = default);
     Task<ServiceResponse<PlaylistDetailsDto>> GetByIdAsync(int id, CancellationToken ct = default);
     
     Task<ServiceResponse<bool>> AddTrackAsync(int playlistId, int trackId, CancellationToken ct = default);

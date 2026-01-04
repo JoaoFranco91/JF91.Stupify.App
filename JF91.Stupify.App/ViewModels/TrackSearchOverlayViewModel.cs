@@ -46,6 +46,7 @@ public sealed partial class TrackSearchOverlayViewModel : ViewModelBase
     public async Task SearchAsync(CancellationToken ct = default)
     {
         if (IsBusy) return;
+        if (string.IsNullOrEmpty(Query)) return;
 
         Error = null;
         IsBusy = true;

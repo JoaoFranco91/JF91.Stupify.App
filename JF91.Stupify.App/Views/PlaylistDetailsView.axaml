@@ -4,9 +4,20 @@
              x:Class="JF91.Stupify.App.Views.PlaylistDetailsView"
              x:DataType="vm:PlaylistDetailsViewModel"
              x:CompileBindings="False">
+  <UserControl.Styles>
+    <!-- Alternate row backgrounds -->
+    <Style Selector="ListBox#TracksList ListBoxItem:nth-child(odd)">
+      <Setter Property="Background" Value="{StaticResource BrushSurface2}"/>
+    </Style>
 
-  <Grid RowDefinitions="Auto,Auto,*">
+    <Style Selector="ListBox#TracksList ListBoxItem:nth-child(even)">
+      <Setter Property="Background" Value="{StaticResource BrushSurface}"/>
+    </Style>
+  </UserControl.Styles>
+
+  <Grid RowDefinitions="Auto,Auto,*" Margin="0">
     
+    <!-- ===== Error + loading stay at the top ===== -->
     <TextBlock Grid.Row="0"
                Text="{Binding Error}"
                Foreground="Red"
@@ -17,258 +28,398 @@
                  IsIndeterminate="True"
                  Height="4"
                  Margin="0,6,0,0"/>
-    
-    <Button Content="← Back"
-            Command="{Binding BackCommand}"
-            Height="34"
-            Margin="0,0,0,8"/>
 
-    <StackPanel Grid.Row="0" Margin="0,0,0,10" IsVisible="{Binding Playlist, Converter={x:Static ObjectConverters.IsNotNull}}">
-      
-      <TextBlock Text="{Binding Playlist.Name}" FontSize="18" FontWeight="SemiBold"/>
-      <TextBlock Text="{Binding Playlist.Description}" Opacity="0.7" FontSize="12"/>
-      
-      <Border Background="#22222222" CornerRadius="10" Padding="8,4"
-              HorizontalAlignment="Left">
-        <TextBlock Text="{Binding PermissionBadge}"
-                   Opacity="{Binding PermissionBadgeOpacity}"
-                   FontSize="12"/>
-      </Border>
-      
-      <Button Content="{Binding IsPublic, StringFormat=Public: {0}}"
-              Command="{Binding TogglePublicCommand}"
-              IsEnabled="{Binding CanEdit}"
-              Height="30"/>
-    </StackPanel>
+    <!-- ===== Header (UPDATED) ===== -->
+    <Grid Grid.Row="0"
+          Margin="15,10,15,10"
+          ColumnDefinitions="Auto,*,Auto"
+          ColumnSpacing="10"
+          IsVisible="{Binding Playlist, Converter={x:Static ObjectConverters.IsNotNull}}">
 
-    <DockPanel Grid.Row="1" Margin="0,0,0,10">
-      <Button Content="Share"
-              Command="{Binding SharePlaylistCommand}"
+      <!-- 1a) Back icon button (left edge) -->
+      <Button Grid.Column="0"
+              Classes="IconCircle"
+              Padding="0"
+              Width="44"
               Height="34"
-              Margin="8,0,0,0"/>
-      
-      <Button Content="Play All"
-              Command="{Binding PlayAllCommand}"
-              Height="36"/>
+              HorizontalAlignment="Center"
+              VerticalAlignment="Center"
+              Command="{Binding BackCommand}">
+        <TextBlock FontFamily="{StaticResource FaLight}"
+                   Text="&#xF104;"
+                   FontSize="18"
+                   Foreground="{StaticResource BrushGold}"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center"/>
+      </Button>
 
-      <!-- Add by ID (only if can manage) -->
-      <StackPanel DockPanel.Dock="Right"
-                  Orientation="Horizontal"
-                  Spacing="8">
-        <TextBox Width="120"
-                 Text="{Binding AddTrackIdText}"
-                 Watermark="Track ID"
-                 IsEnabled="{Binding CanEdit}"/>
-        <Button Content="Add"
-                Command="{Binding AddTrackCommand}"
-                Height="36"
-                IsEnabled="{Binding CanEdit}"/>
+      <!-- 1b) Name + Description (two lines) -->
+      <StackPanel Grid.Column="1"
+                  Width="150"
+                  Spacing="2"
+                  HorizontalAlignment="Left"
+                  VerticalAlignment="Center">
+        <TextBlock Text="{Binding Playlist.Name}"
+                   FontSize="18"
+                   FontWeight="SemiBold"
+                   TextWrapping="Wrap"
+                   MaxLines="2"
+                   HorizontalAlignment="Left"/>
+
+        <TextBlock Text="{Binding Playlist.Description}"
+                   Opacity="0.7"
+                   FontSize="12"
+                   TextWrapping="Wrap"
+                   MaxLines="2"
+                   HorizontalAlignment="Left"
+                   IsVisible="{Binding Playlist.Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
       </StackPanel>
 
-      <!-- Add track (search) -->
-      <Button Content="Add Track"
-              Command="{Binding OpenTrackSearchCommand}"
+      <!-- 1c) Header flyout menu (right edge) -->
+      <Button Grid.Column="2"
+              Classes="IconCircle"
+              Width="44"
               Height="34"
-              IsEnabled="{Binding CanEdit}"/>
+              Padding="0"
+              Background="Transparent"
+              BorderBrush="Transparent"
+              HorizontalAlignment="Right"
+              VerticalAlignment="Center"
+              Command="{x:Null}"
+              PointerPressed="OnMenuPointerPressed">
 
-      <!-- Members -->
-      <Button Content="Members"
-              Command="{Binding OpenMembersCommand}"
-              Height="34"
-              Margin="8,0,0,0"/>
+        <TextBlock FontFamily="{StaticResource FaSolid}"
+                   Text="&#xF142;"  
+                   FontSize="20"
+                   Foreground="{StaticResource BrushGold}"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center"/>
 
-    </DockPanel>
+        <Button.Flyout>
+          <MenuFlyout>
 
-    <ListBox Grid.Row="2" ItemsSource="{Binding Tracks}">
+            <!-- Share -->
+            <MenuItem Command="{Binding SharePlaylistCommand}">
+              <MenuItem.Header>
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <TextBlock FontFamily="{StaticResource FaLight}"
+                             Text="&#xF1E0;"
+                             FontSize="16"
+                             Foreground="{StaticResource BrushGold}"/>
+                  <TextBlock Text="Share"
+                             FontSize="14"
+                             Foreground="{StaticResource BrushText}"/>
+                </StackPanel>
+              </MenuItem.Header>
+            </MenuItem>
+
+            <!-- Members -->
+            <MenuItem Command="{Binding OpenMembersCommand}">
+              <MenuItem.Header>
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <TextBlock FontFamily="{StaticResource FaLight}"
+                             Text="&#xF0C0;"
+                             FontSize="16"
+                             Foreground="{StaticResource BrushGold}"/>
+                  <TextBlock Text="Members"
+                             FontSize="14"
+                             Foreground="{StaticResource BrushText}"/>
+                </StackPanel>
+              </MenuItem.Header>
+            </MenuItem>
+
+            <Separator/>
+
+            <!-- Public/Private toggle -->
+            <MenuItem Command="{Binding TogglePublicCommand}"
+                      IsEnabled="{Binding CanEdit}">
+              <MenuItem.Header>
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <TextBlock FontFamily="{StaticResource FaLight}"
+                             Text="&#xF06E;"   
+                             FontSize="16"
+                             Foreground="{StaticResource BrushGold}"/>
+                  <TextBlock Text="{Binding PublicToggleMenuText}"
+                             FontSize="14"
+                             Foreground="{StaticResource BrushText}"/>
+                </StackPanel>
+              </MenuItem.Header>
+            </MenuItem>
+
+          </MenuFlyout>
+        </Button.Flyout>
+      </Button>
+    </Grid>
+
+    <!-- ===== Sub-header (UPDATED) ===== -->
+    <Grid Grid.Row="1"
+          Margin="15,0,15,10"
+          ColumnDefinitions="*,Auto"
+          ColumnSpacing="10">
+
+      <!-- Left group: Search box (moved here) -->
+      <Grid Grid.Column="0"
+            VerticalAlignment="Center">
+
+        <TextBox Classes="SearchBox"
+                 Text="{Binding SearchQuery, Mode=TwoWay}"
+                 Watermark="Search in playlist"
+                 HorizontalAlignment="Stretch"/>
+
+        <!-- Icon inside the box -->
+        <TextBlock Text="&#xF002;"
+                   FontFamily="{StaticResource FaRegular}"
+                   FontSize="20"
+                   IsHitTestVisible="False"
+                   HorizontalAlignment="Left"
+                   VerticalAlignment="Center"
+                   Foreground="{StaticResource BrushSurface}"
+                   Margin="14,0,0,0"/>
+      </Grid>
+
+      <!-- Right group: Add Track (icon), Play All (icon) -->
+      <StackPanel Grid.Column="1"
+                  Orientation="Horizontal"
+                  Spacing="8"
+                  VerticalAlignment="Center"
+                  HorizontalAlignment="Right">
+
+        <!-- Add Track (icon) -->
+        <Button Classes="IconCircle"
+                Width="44"
+                Height="34"
+                Padding="0"
+                Command="{Binding OpenTrackSearchCommand}"
+                IsEnabled="{Binding CanEdit}"
+                VerticalContentAlignment="Center"
+                HorizontalContentAlignment="Center">
+          <TextBlock FontFamily="{StaticResource FaSolid}"
+                     Text="&#xF067;"
+                     FontSize="16"
+                     Foreground="{StaticResource BrushGold}"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Center"/>
+        </Button>
+
+        <!-- Play all (icon) -->
+        <Button Classes="IconCircle"
+                Height="50"
+                Width="50"
+                CornerRadius="50"
+                Padding="0"
+                Background="{StaticResource BrushGold}"
+                Command="{Binding PlayAllCommand}"
+                VerticalContentAlignment="Center"
+                HorizontalContentAlignment="Center">
+          <TextBlock FontFamily="{StaticResource FaSolid}"
+                     Text="&#xF04B;"
+                     FontSize="30"
+                     Foreground="{StaticResource BrushSurface}"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Center"/>
+        </Button>
+
+      </StackPanel>
+    </Grid>
+
+    <!-- ===== Content ===== -->
+    <ListBox Grid.Row="3"
+         x:Name="TracksList"
+         ItemsSource="{Binding FilteredTracks}"
+         Background="{StaticResource BrushSurface}"
+         Padding="0"
+         Margin="0"
+         ScrollViewer.VerticalScrollBarVisibility="Auto"
+         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+
       <ListBox.ItemTemplate>
-        <DataTemplate>
-          <Border Padding="12" Margin="0,6" CornerRadius="12" Background="#10101010">
-            <DockPanel>
-              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
-                <Button Content="↑" Width="34"
-                        Command="{Binding $parent[ListBox].DataContext.MoveUpCommand}"
-                        CommandParameter="{Binding}"
-                        IsEnabled="{Binding $parent[ListBox].DataContext.CanEdit}"/>
-                <Button Content="↓" Width="34"
-                        Command="{Binding $parent[ListBox].DataContext.MoveDownCommand}"
-                        CommandParameter="{Binding}"
-                        IsEnabled="{Binding $parent[ListBox].DataContext.CanEdit}"/>
-                <Button Content="✕" Width="34"
-                        Command="{Binding $parent[ListBox].DataContext.RemoveCommand}"
-                        CommandParameter="{Binding}"
-                        IsEnabled="{Binding $parent[ListBox].DataContext.CanEdit}"/>
-              </StackPanel>
+        <DataTemplate x:DataType="vm:TrackRowViewModel">
 
-              <Button DockPanel.Dock="Right"
-                      Content="Play"
-                      Width="70"
-                      Margin="0,0,8,0"
-                      Command="{Binding $parent[ListBox].DataContext.PlayFromCommand}"
-                      CommandParameter="{Binding}"/>
+          <!-- Full-row click -->
+          <Button Background="Transparent"
+                  BorderThickness="0"
+                  Padding="0"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Stretch"
+                  Command="{Binding $parent[ListBox].DataContext.PlayFromCommand}"
+                  CommandParameter="{Binding}">
 
-              <StackPanel>
-                <TextBlock Text="{Binding Track.Title}" FontWeight="SemiBold"/>
-                <TextBlock Text="{Binding Track.Artist}" Opacity="0.7"/>
-                <TextBlock Text="{Binding Track.Album}" Opacity="0.6" FontSize="12"/>
-              </StackPanel>
-            </DockPanel>
-          </Border>
+            <Border Padding="0"
+                    Margin="0"
+                    CornerRadius="0"
+                    Background="#10101010">
+
+              <Grid ColumnDefinitions="*,Auto"
+                    ColumnSpacing="10"
+                    Margin="12">
+
+                <!-- Left: Title + Artist -->
+                <StackPanel Grid.Column="0"
+                            Spacing="2"
+                            VerticalAlignment="Center">
+
+                  <TextBlock Text="{Binding Track.Title}"
+                             FontWeight="SemiBold">
+                    <TextBlock.Foreground>
+                      <MultiBinding Converter="{StaticResource PlayingTrackToBrush}">
+                        <Binding Path="$parent[ListBox].DataContext.Player.CurrentTrackId"/>
+                        <Binding Path="Track.Id"/>
+                      </MultiBinding>
+                    </TextBlock.Foreground>
+                  </TextBlock>
+
+                  <TextBlock Text="{Binding Track.Artist}"
+                             Opacity="0.7">
+                    <TextBlock.Foreground>
+                      <MultiBinding Converter="{StaticResource PlayingTrackToBrush}">
+                        <Binding Path="$parent[ListBox].DataContext.Player.CurrentTrackId"/>
+                        <Binding Path="Track.Id"/>
+                      </MultiBinding>
+                    </TextBlock.Foreground>
+                  </TextBlock>
+                </StackPanel>
+
+                <!-- Right: badges + menu -->
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            VerticalAlignment="Center">
+
+                  <!-- Badges -->
+                  <Grid ColumnDefinitions="18,18"
+                        ColumnSpacing="10"
+                        VerticalAlignment="Center"
+                        Margin="0,0,10,0"
+                        IsHitTestVisible="False">
+
+                    <!-- Favorite -->
+                    <TextBlock Grid.Column="0"
+                               IsVisible="{Binding IsFavorite}"
+                               FontFamily="{StaticResource FaSolid}"
+                               Text="&#xF005;"
+                               FontSize="16"
+                               Opacity="0.7"
+                               Foreground="{StaticResource BrushGold}"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"/>
+
+                    <!-- In queue -->
+                    <TextBlock Grid.Column="1"
+                               IsVisible="{Binding IsInQueue}"
+                               FontFamily="{StaticResource FaSolid}"
+                               Text="&#xF8C9;"
+                               FontSize="16"
+                               Opacity="0.7"
+                               Foreground="{StaticResource BrushGold}"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"/>
+                  </Grid>
+
+                  <!-- Menu -->
+                  <Button Classes="IconCircle"
+                          Background="Transparent"
+                          BorderBrush="Transparent"
+                          HorizontalAlignment="Center"
+                          VerticalAlignment="Center"
+                          Command="{x:Null}"
+                          PointerPressed="OnMenuPointerPressed">
+
+                    <TextBlock FontFamily="{StaticResource FaLight}"
+                               Text="&#xF142;"
+                               FontSize="20"/>
+
+                    <Button.Flyout>
+                      <MenuFlyout>
+                        <MenuItem Command="{Binding $parent[ListBox].DataContext.MoveUpCommand}"
+                                  CommandParameter="{Binding}"
+                                  IsEnabled="{Binding $parent[ListBox].DataContext.CanEdit}">
+                          <MenuItem.Header>
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                              <TextBlock FontFamily="{StaticResource FaLight}"
+                                         Text="&#xF062;"
+                                         FontSize="16"
+                                         Foreground="{StaticResource BrushGold}"/>
+                              <TextBlock Text="Move up"
+                                         FontSize="14"
+                                         Foreground="{StaticResource BrushText}"/>
+                            </StackPanel>
+                          </MenuItem.Header>
+                        </MenuItem>
+
+                        <MenuItem Command="{Binding $parent[ListBox].DataContext.MoveDownCommand}"
+                                  CommandParameter="{Binding}"
+                                  IsEnabled="{Binding $parent[ListBox].DataContext.CanEdit}">
+                          <MenuItem.Header>
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                              <TextBlock FontFamily="{StaticResource FaLight}"
+                                         Text="&#xF063;"
+                                         FontSize="16"
+                                         Foreground="{StaticResource BrushGold}"/>
+                              <TextBlock Text="Move down"
+                                         FontSize="14"
+                                         Foreground="{StaticResource BrushText}"/>
+                            </StackPanel>
+                          </MenuItem.Header>
+                        </MenuItem>
+
+                        <MenuItem Command="{Binding $parent[ListBox].DataContext.RemoveCommand}"
+                                  CommandParameter="{Binding}"
+                                  IsEnabled="{Binding $parent[ListBox].DataContext.CanEdit}">
+                          <MenuItem.Header>
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                              <TextBlock FontFamily="{StaticResource FaLight}"
+                                         Text="&#xF1F8;"
+                                         FontSize="16"
+                                         Foreground="{StaticResource BrushGold}"/>
+                              <TextBlock Text="Remove track"
+                                         FontSize="14"
+                                         Foreground="{StaticResource BrushText}"/>
+                            </StackPanel>
+                          </MenuItem.Header>
+                        </MenuItem>
+                        
+                        <Separator/>
+
+                        <!-- OPTIONAL (recommended): allow toggling favorite + queue from playlist too -->
+                        <MenuItem Command="{Binding ToggleFavoriteCommand}">
+                          <MenuItem.Header>
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                              <TextBlock FontFamily="{Binding FavoriteIconFont}"
+                                         Text="&#xF005;"
+                                         FontSize="16"
+                                         Foreground="{StaticResource BrushGold}"/>
+                              <TextBlock Text="{Binding FavoriteMenuText}"
+                                         FontSize="14"
+                                         Foreground="{StaticResource BrushText}"/>
+                            </StackPanel>
+                          </MenuItem.Header>
+                        </MenuItem>
+
+                        <MenuItem Command="{Binding ToggleQueueCommand}">
+                          <MenuItem.Header>
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                              <TextBlock FontFamily="{Binding QueueIconFont}"
+                                         Text="&#xF8C9;"
+                                         FontSize="16"
+                                         Foreground="{StaticResource BrushGold}"/>
+                              <TextBlock Text="{Binding QueueMenuText}"
+                                         FontSize="14"
+                                         Foreground="{StaticResource BrushText}"/>
+                            </StackPanel>
+                          </MenuItem.Header>
+                        </MenuItem>
+
+                      </MenuFlyout>
+                    </Button.Flyout>
+                  </Button>
+
+                </StackPanel>
+
+              </Grid>
+            </Border>
+          </Button>
         </DataTemplate>
       </ListBox.ItemTemplate>
     </ListBox>
     
-    <!-- Track search overlay -->
-    <Border IsVisible="{Binding Search.IsOpen}"
-          Background="#AA000000"
-          ZIndex="999"
-          HorizontalAlignment="Stretch"
-          VerticalAlignment="Stretch">
-      <Grid RowDefinitions="*,Auto">
-        
-        <!-- Optional: backdrop click closes -->
-        <Button Grid.Row="0"
-                Background="Transparent"
-                BorderThickness="0"
-                Command="{Binding Search.CloseCommand}"/>
-        
-        <!-- Sheet -->
-        <Border Grid.Row="1"
-                Background="{StaticResource BrushSurface}"
-                CornerRadius="18,18,0,0"
-                Padding="14"
-                MinHeight="420">
-            <StackPanel Spacing="10">
-
-              <DockPanel>
-                <TextBlock Text="Search tracks" FontSize="18" FontWeight="SemiBold"/>
-                <Button Content="✕" DockPanel.Dock="Right"
-                        Command="{Binding Search.CloseCommand}" Width="42"/>
-              </DockPanel>
-
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <TextBox Text="{Binding Search.Query}" Watermark="Search..." Width="420"/>
-                <Button Content="Search" Command="{Binding Search.SearchCommand}" Width="100"/>
-              </StackPanel>
-
-              <ProgressBar IsVisible="{Binding Search.IsBusy}" IsIndeterminate="True" Height="4"/>
-
-              <TextBlock Text="{Binding Search.Error}"
-                         Foreground="Red"
-                         IsVisible="{Binding Search.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-
-              <ListBox ItemsSource="{Binding Search.Results}" Height="420">
-                <ListBox.ItemTemplate>
-                  <DataTemplate>
-                    <Border Padding="10" Margin="0,6" CornerRadius="12" Background="#10101010">
-                      <DockPanel>
-                        <Button DockPanel.Dock="Right"
-                                Content="Add"
-                                Width="70"
-                                Command="{Binding $parent[ListBox].DataContext.AddSelectedTrackCommand}"
-                                CommandParameter="{Binding}"/>
-                        <StackPanel>
-                          <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
-                          <TextBlock Text="{Binding Artist}" Opacity="0.7"/>
-                          <TextBlock Text="{Binding Album}" Opacity="0.6" FontSize="12"/>
-                        </StackPanel>
-                      </DockPanel>
-                    </Border>
-                  </DataTemplate>
-                </ListBox.ItemTemplate>
-              </ListBox>
-
-            </StackPanel>
-        </Border>
-      </Grid>
-    </Border>
-    
-    <!-- Members overlay -->
-    <Border IsVisible="{Binding Members.IsOpen}"
-            Background="#AA000000"
-            ZIndex="999"
-            HorizontalAlignment="Stretch"
-            VerticalAlignment="Stretch">
-
-      <Grid>
-        <!-- click-outside to close -->
-        <Button Background="Transparent"
-                BorderThickness="0"
-                Command="{Binding Members.CloseCommand}"
-                HorizontalAlignment="Stretch"
-                VerticalAlignment="Stretch"/>
-
-        <Border Background="#FF1E1E1E"
-                CornerRadius="16"
-                Padding="14"
-                MaxWidth="720"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center">
-
-          <StackPanel Spacing="10">
-
-            <DockPanel>
-              <TextBlock Text="Playlist members" FontSize="18" FontWeight="SemiBold"/>
-              <Button Content="✕" DockPanel.Dock="Right"
-                      Command="{Binding Members.CloseCommand}" Width="42"/>
-            </DockPanel>
-
-            <ProgressBar IsVisible="{Binding Members.IsBusy}" IsIndeterminate="True" Height="4"/>
-
-            <TextBlock Text="{Binding Members.Error}"
-                       Foreground="Red"
-                       IsVisible="{Binding Members.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-
-            <!-- Add member-->
-            <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding Members.CanEdit}">
-              <TextBox Text="{Binding Members.EmailText}" Watermark="User Email" Width="140"/>
-              <CheckBox Content="Can manage" IsChecked="{Binding Members.NewMemberCanManage}" VerticalAlignment="Center"/>
-              <Button Content="Add" Command="{Binding Members.InviteCommand}" Width="90"/>
-              <Button Content="Refresh" Command="{Binding Members.RefreshCommand}" Width="90"/>
-            </StackPanel>
-
-            <!-- Members list -->
-            <ListBox ItemsSource="{Binding Members.Items}" Height="380">
-              <ListBox.ItemTemplate>
-                <DataTemplate>
-                  <Border Padding="10" Margin="0,6" CornerRadius="12" Background="#10101010">
-                    <DockPanel>
-                      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
-                        
-                        <Button Content="{Binding CanManage, StringFormat=CanManage: {0}}"
-                                Command="{Binding $parent[ListBox].DataContext.Members.ToggleCanManageCommand}"
-                                CommandParameter="{Binding}"
-                                IsEnabled="{Binding CanBePermissionEdited}"/>
-
-                        <Button Content="Remove"
-                                Command="{Binding $parent[ListBox].DataContext.Members.RemoveCommand}"
-                                CommandParameter="{Binding}"
-                                Width="90"
-                                IsEnabled="{Binding CanBeRemoved}"/>
-                      </StackPanel>
-
-                      <StackPanel>
-                        <TextBlock Text="{Binding Name, StringFormat=Name: {0}}" FontWeight="SemiBold"/>
-                        <TextBlock Text="{Binding Email, StringFormat=Email: {0}}" FontWeight="SemiBold"/>
-                        <TextBlock Text="{Binding UserId, StringFormat=UserId: {0}}" Opacity="0.7" FontSize="12"/>
-                        <Border IsVisible="{Binding IsOwner}"
-                                Background="#22222222"
-                                CornerRadius="8"
-                                Padding="6,2"
-                                HorizontalAlignment="Left"
-                                Margin="0,6,0,0">
-                          <TextBlock Text="Owner" Opacity="0.8" FontSize="12"/>
-                        </Border>
-                      </StackPanel>
-                    </DockPanel>
-                  </Border>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
-
-          </StackPanel>
-        </Border>
-      </Grid>
-    </Border>
-
   </Grid>
 </UserControl>

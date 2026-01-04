@@ -5,26 +5,157 @@
              x:Class="JF91.Stupify.App.Views.PlaylistsView"
              x:DataType="vm:PlaylistsViewModel"
              x:CompileBindings="False">
+  <UserControl.Styles>
+    <!-- Alternate row backgrounds -->
+    <Style Selector="ListBox#PlaylistsList ListBoxItem:nth-child(odd)">
+      <Setter Property="Background" Value="{StaticResource BrushSurface2}"/>
+    </Style>
+
+    <Style Selector="ListBox#PlaylistsList ListBoxItem:nth-child(even)">
+      <Setter Property="Background" Value="{StaticResource BrushSurface}"/>
+    </Style>
+
+    <!-- Optional: remove default selection background so your border stays pretty
+       (comment out if you want default selection visuals) -->
+    <Style Selector="ListBox#PlaylistsList ListBoxItem:selected">
+      <Setter Property="Background" Value="#22FFFFFF"/>
+    </Style>
+    
+    <Style Selector="ListBox#PlaylistsList Button:pointerover">
+      <Setter Property="Opacity" Value="0.92"/>
+    </Style>
+    
+    <!-- Base pill toggle -->
+    <Style Selector="ToggleButton.PillToggle">
+      <Setter Property="CornerRadius" Value="18"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="BorderBrush" Value="{StaticResource JpsGold}"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Padding" Value="14,6"/>
+      <Setter Property="MinHeight" Value="32"/>
+      <Setter Property="MinWidth" Value="120"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="{StaticResource BrushText}"/>
+
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border x:Name="PART_Border"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  Background="{TemplateBinding Background}"
+                  Padding="{TemplateBinding Padding}">
+            <ContentPresenter
+              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+              Content="{TemplateBinding Content}"
+              ContentTemplate="{TemplateBinding ContentTemplate}"/>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+
+    <!-- Hover -->
+    <Style Selector="ToggleButton.PillToggle:pointerover /template/ Border#PART_Border">
+      <Setter Property="Background" Value="#11FFFFFF"/>
+    </Style>
+
+    <!-- Checked (your custom “gold with opacity”) -->
+    <Style Selector="ToggleButton.PillToggle:checked /template/ Border#PART_Border">
+      <Setter Property="Background" Value="#33D4AF37"/>
+    </Style>
+
+    <!-- Disabled -->
+    <Style Selector="ToggleButton.PillToggle:disabled">
+      <Setter Property="Opacity" Value="0.6"/>
+    </Style>
+    
+    <!-- ✅ Override just for PlaylistsView -->
+    <Style Selector=".TabHost ScrollViewer">
+      <Setter Property="Padding" Value="{StaticResource PlaylistsTabBottomInset}"/>
+    </Style>
+
+  </UserControl.Styles>
 
   <DockPanel LastChildFill="True" Margin="0" Background="{StaticResource BrushSurface}" >
     
-    <StackPanel DockPanel.Dock="Top" Spacing="8" HorizontalAlignment="Stretch" Margin="0,0,0, 15">
-      <Grid ColumnDefinitions="*,Auto,Auto">
-          <TextBlock Grid.Column="0" Text="Playlists" FontSize="20" FontWeight="SemiBold"
-                     Margin="10,0,0,0" VerticalAlignment="Center"/>
+    <StackPanel DockPanel.Dock="Top" Spacing="8" HorizontalAlignment="Stretch" Margin="15,0,15, 0">
+      <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="10">
+          <TextBlock Grid.Column="0" Text="Playlists" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
           
+          <!-- + New -->
           <Button Grid.Column="1"
-                  Classes="IconCircle"
+                  Background="Transparent"
+                  BorderBrush="{StaticResource JpsGold}"
+                  BorderThickness="1"
+                  FontSize="14"
+                  Height="34"
+                  Padding="10,0,12,0"
+                  VerticalContentAlignment="Center"
+                  HorizontalContentAlignment="Center"
+                  Command="{Binding OpenCreatePlaylistCommand}">
+
+            <StackPanel Orientation="Horizontal"
+                        Spacing="8"
+                        VerticalAlignment="Center">
+
+              <!-- Plus icon -->
+              <TextBlock Text="&#xF067;"
+                         FontFamily="{StaticResource FaSolid}"
+                         FontSize="14"
+                         Foreground="{StaticResource JpsGold}"
+                         VerticalAlignment="Center"/>
+
+              <!-- Text -->
+              <TextBlock Text="Create New"
+                         FontWeight="SemiBold"
+                         Foreground="{StaticResource JpsGold}"
+                         Margin="0,1,0,0"
+                         VerticalAlignment="Center"/>
+
+            </StackPanel>
+          </Button>
+          
+          <Button Grid.Column="2"
                   Content="&#xF2F1;"
+                  Background="Transparent"
+                  Foreground="{StaticResource JpsGold}"
+                  BorderBrush="{StaticResource JpsGold}"
+                  BorderThickness="1"
                   FontFamily="{StaticResource FaRegular}"
-                  FontSize="22"
+                  FontSize="16"
+                  Height="34"
+                  Padding="10,0,10,0"
+                  VerticalContentAlignment="Center"
+                  HorizontalContentAlignment="Center"
                   Command="{Binding LoadCommand}"/>
         
-          <Button Grid.Column="2"
-                  Content="{Binding InvitesButtonText}"
+          <Button Grid.Column="3"
+                  Background="Transparent"
+                  BorderBrush="{StaticResource JpsGold}"
+                  BorderThickness="1"
                   Command="{Binding OpenInvitesCommand}"
-                  Height="34"
-                  Margin="8,0,0,0"/>
+                  Height="34">
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+    
+              <!-- Gift icon -->
+              <TextBlock FontFamily="{StaticResource FaSolid}"
+                         Text="&#xF06B;"
+                         FontSize="16"
+                         Foreground="{StaticResource JpsGold}"
+                         VerticalAlignment="Center"/>
+
+              <!-- Optional " (N)" -->
+              <TextBlock Text="{Binding InvitesButtonSuffix}"
+                         VerticalAlignment="Center"
+                         Foreground="{StaticResource JpsGold}"
+                         IsVisible="{Binding InvitesButtonSuffix, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+            </StackPanel>
+          </Button>
+
       </Grid>
     </StackPanel>
 
@@ -39,131 +170,138 @@
 
       <ProgressBar IsVisible="{Binding IsLoading}" IsIndeterminate="True" Height="4"/>
 
-      <StackPanel Margin="0,14,0,0" Spacing="10">
+      <StackPanel Margin="0,10,0,0" Spacing="10">
 
-        <!-- Create -->
-        <Border Padding="12" CornerRadius="12" Background="#10101010">
-          <StackPanel Spacing="8">
-            <TextBlock Text="Create playlist" FontWeight="SemiBold"/>
-            <TextBox Text="{Binding NewName}" Watermark="Name"/>
-            <TextBox Text="{Binding NewDescription}" Watermark="Description (optional)"/>
-            <CheckBox Content="Public" IsChecked="{Binding NewIsPublic}"/>
-            <Button Content="Create" Command="{Binding CreateCommand}" Height="40"/>
-          </StackPanel>
-        </Border>
+        <!-- Filter row: Search (left) + Toggle (right) -->
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="15,0,15, 5">
 
-        <!-- Filter -->
-        <CheckBox Content="Show public only"
-                  IsChecked="{Binding ShowPublicOnly}" />
+          <!-- Search -->
+          <Grid Grid.Column="0">
+            <TextBox Classes="SearchBox"
+                     Text="{Binding SearchQuery, Mode=TwoWay}"
+                     Watermark="{Binding SearchWatermark}"
+                     HorizontalAlignment="Stretch"/>
 
-        <ListBox ItemsSource="{Binding FilteredItems}"
-                 Background="{StaticResource BrushSurface}"
-                 Padding="0"
-                 Margin="0">
-          <ListBox.ItemTemplate>
-            <DataTemplate>
-              <Border Padding="12" Margin="0,6" CornerRadius="12" Background="#10101010">
-                <DockPanel>
-                  <StackPanel DockPanel.Dock="Right" Spacing="6">
-                    <Button Content="Open"
-                            Width="80"
-                            Command="{Binding $parent[ListBox].DataContext.OpenCommand}"
-                            CommandParameter="{Binding}"/>
+            <!-- Icon inside the box -->
+            <TextBlock Text="&#xF002;"
+                       FontFamily="{StaticResource FaRegular}"
+                       FontSize="18"
+                       IsHitTestVisible="False"
+                       HorizontalAlignment="Left"
+                       VerticalAlignment="Center"
+                       Foreground="{StaticResource BrushSurface}"
+                       Margin="12,0,0,0"
+                       Opacity="0.8"/>
+          </Grid>
 
-                    <Button Content="Delete"
-                            IsVisible="{Binding IsOwnedByMe}"
-                            Command="{Binding $parent[ListBox].DataContext.DeleteCommand}"
-                            CommandParameter="{Binding}"
-                            Width="80"/>
+          <!-- Toggle -->
+          <ToggleButton Grid.Column="1"
+                        Classes="PillToggle"
+                        IsChecked="{Binding ShowPublicOnly}"
+                        VerticalAlignment="Center">
 
-                    <Button Content="Leave"
-                            IsVisible="{Binding IsJoined}"
-                            Command="{Binding $parent[ListBox].DataContext.LeaveCommand}"
-                            CommandParameter="{Binding}"
-                            Width="80"/>
-                  </StackPanel>
+            <Grid>
+              <TextBlock Text="Show Public"
+                         IsVisible="{Binding !IsChecked, RelativeSource={RelativeSource AncestorType=ToggleButton}}"/>
+              <TextBlock Text="Show Mine"
+                         IsVisible="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=ToggleButton}}"/>
+            </Grid>
+          </ToggleButton>
 
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
-                    <TextBlock Text="{Binding Description}" Opacity="0.7" FontSize="12"/>
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                      <TextBlock Text="{Binding TrackCount, StringFormat=Tracks: {0}}" Opacity="0.6" FontSize="12"/>
-                    </StackPanel>
-                  </StackPanel>
+        </Grid>
+        
+        <!-- ✅ List + LoadMore bar -->
+        <Grid RowDefinitions="*,Auto">
+          <ListBox x:Name="PlaylistsList"
+                   Grid.Row="0"
+                   ItemsSource="{Binding FilteredItems}"
+                   Background="{StaticResource BrushSurface}"
+                   Padding="0"
+                   Margin="0"
+                   ScrollViewer.VerticalScrollBarVisibility="Auto"
+                   ScrollViewer.HorizontalScrollBarVisibility="Disabled">
 
-                </DockPanel>
-              </Border>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-
-      </StackPanel>
-    </Grid>
-
-
-    <!-- Invites overlay -->
-    <Border IsVisible="{Binding Invites.IsOpen}"
-            Background="#AA000000"
-            ZIndex="999"
-            HorizontalAlignment="Stretch"
-            VerticalAlignment="Stretch">
-
-      <Border Background="#FF1E1E1E"
-              CornerRadius="16"
-              Padding="14"
-              MaxWidth="760"
-              HorizontalAlignment="Center"
-              VerticalAlignment="Center">
-
-        <StackPanel Spacing="10">
-
-          <DockPanel>
-            <TextBlock Text="Playlist invites" FontSize="18" FontWeight="SemiBold"/>
-            <Button Content="✕" DockPanel.Dock="Right"
-                    Command="{Binding Invites.CloseCommand}" Width="42"/>
-          </DockPanel>
-
-          <Button Content="Refresh" Command="{Binding Invites.RefreshCommand}" Width="110"/>
-
-          <ProgressBar IsVisible="{Binding Invites.IsBusy}" IsIndeterminate="True" Height="4"/>
-
-          <TextBlock Text="{Binding Invites.Error}"
-                     Foreground="Red"
-                     IsVisible="{Binding Invites.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-
-          <ListBox ItemsSource="{Binding Invites.Items}" Height="420">
             <ListBox.ItemTemplate>
               <DataTemplate>
-                <Border Padding="10" Margin="0,6" CornerRadius="12" Background="#10101010">
-                  <DockPanel>
+                <!-- Full-row click -->
+                <Button Background="Transparent"
+                        BorderThickness="0"
+                        Padding="0"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Stretch"
+                        Command="{Binding $parent[ListBox].DataContext.OpenCommand}"
+                        CommandParameter="{Binding}">
 
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
-                      <Button Content="Accept"
-                              Command="{Binding $parent[ListBox].DataContext.Invites.AcceptCommand}"
-                              CommandParameter="{Binding}"/>
-                      <Button Content="Decline"
-                              Command="{Binding $parent[ListBox].DataContext.Invites.DeclineCommand}"
-                              CommandParameter="{Binding}"/>
-                    </StackPanel>
+                  <Border Padding="12,12,20,12"
+                          Margin="0,0"
+                          CornerRadius="0"
+                          Background="{Binding $parent[ListBoxItem].Background}">
 
-                    <StackPanel>
-                      <TextBlock Text="{Binding PlaylistName}" FontWeight="SemiBold"/>
-                      <TextBlock Text="{Binding PlaylistDescription}" Opacity="0.7" FontSize="12"/>
-                      <TextBlock Text="{Binding InvitedByEmail, StringFormat=Invited by: {0}}"
-                                 Opacity="0.6" FontSize="12" Margin="0,4,0,0"/>
-                      <TextBlock Text="{Binding CanManage, StringFormat=Can manage: {0}}"
-                                 Opacity="0.6" FontSize="12"/>
-                    </StackPanel>
+                    <DockPanel LastChildFill="True">
 
-                  </DockPanel>
-                </Border>
+                      <!-- Right side: badge -->
+                      <StackPanel DockPanel.Dock="Right"
+                                  Orientation="Horizontal"
+                                  Spacing="8"
+                                  VerticalAlignment="Center">
+
+                        <!-- Public -->
+                        <TextBlock FontFamily="{StaticResource FaSolid}"
+                                   Text="&#xF0AC;"
+                                   FontSize="14"
+                                   Foreground="{StaticResource JpsGold}"
+                                   VerticalAlignment="Center"
+                                   IsVisible="{Binding IsPublic}"/>
+
+                        <!-- Private -->
+                        <TextBlock FontFamily="{StaticResource FaSolid}"
+                                   Text="&#xF023;"
+                                   FontSize="14"
+                                   Foreground="{StaticResource JpsGold}"
+                                   VerticalAlignment="Center"
+                                   IsVisible="{Binding !IsPublic}"/>
+                      </StackPanel>
+
+                      <!-- Left side: info -->
+                      <StackPanel Spacing="4"
+                                  VerticalAlignment="Center">
+
+                        <!-- 1) Title: only show if not empty -->
+                        <TextBlock Text="{Binding Name}"
+                                   FontWeight="SemiBold"
+                                   FontSize="14"
+                                   IsVisible="{Binding Name, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+
+                        <!-- 2) Description: only show if not empty -->
+                        <TextBlock Text="{Binding Description}"
+                                   Opacity="0.7"
+                                   FontSize="12"
+                                   TextWrapping="Wrap"
+                                   MaxLines="2"
+                                   IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+
+                        <!-- 3) Track count: always -->
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                          <TextBlock Text="{Binding TrackCount, StringFormat=Tracks: {0}}"
+                                     Opacity="0.6"
+                                     FontSize="12"/>
+                        </StackPanel>
+
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                </Button>
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
-
-        </StackPanel>
-      </Border>
-    </Border>
-    
+          
+          <!-- Bottom "Load more" indicator -->
+          <ProgressBar Grid.Row="1"
+                       Height="4"
+                       IsIndeterminate="True"
+                       IsVisible="{Binding IsLoadingMore}"/>
+        </Grid>
+      </StackPanel>
+    </Grid>
   </DockPanel>
 </UserControl>

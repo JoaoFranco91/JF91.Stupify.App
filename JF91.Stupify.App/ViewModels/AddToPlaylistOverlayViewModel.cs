@@ -3,7 +3,10 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Media;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -32,8 +35,17 @@ public sealed partial class AddToPlaylistOverlayViewModel : ViewModelBase
     public bool IsSheetOpen => IsOpen && Presentation == OverlayPresentation.Sheet;
     
     public ObservableCollection<PlaylistPickRow> Items { get; } = new();
+    
+    // paging state
+    private int _page = 1;
+    private const int _pageSize = 10;
+    private bool _hasMore = true;
 
-    public AddToPlaylistOverlayViewModel(IPlaylistsApi playlists, IPlaylistTrackMembership playlistTrackMembership, IMyPlaylistsState myPlaylistsState)
+    public AddToPlaylistOverlayViewModel(
+        IPlaylistsApi playlists, 
+        IPlaylistTrackMembership playlistTrackMembership, 
+        IMyPlaylistsState myPlaylistsState
+    )
     {
         _playlists = playlists;
         _playlistTrackMembership = playlistTrackMembership;
@@ -61,7 +73,7 @@ public sealed partial class AddToPlaylistOverlayViewModel : ViewModelBase
 
         try
         {
-            var resp = await _playlists.MyAsync(ct);
+            var resp = await _playlists.MyAsync(BuildRequest(page: 1), ct);
             if (!resp.Success || resp.Data is null)
             {
                 Error = resp.Message;
@@ -80,6 +92,14 @@ public sealed partial class AddToPlaylistOverlayViewModel : ViewModelBase
             IsBusy = false;
         }
     }
+    
+    private MyPlaylistsRequestDto BuildRequest(int page) => new()
+    {
+        Page = page,
+        PageSize = _pageSize,
+        SortBy = "updated_at",
+        SortDir = "desc"
+    };
 
     [RelayCommand]
     private void Close()
@@ -241,6 +261,8 @@ public sealed partial class AddToPlaylistOverlayViewModel : ViewModelBase
         [ObservableProperty] private bool _isBusy;
 
         public string ActionText => IsInPlaylist ? "Remove" : "Add";
+        public string ActionIcon => IsInPlaylist ? "\uf068" : "\uf067";
+        public FontFamily ActionIconFont => GetFont("FaSolid");
 
         public PlaylistPickRow(PlaylistDto playlist, AddToPlaylistOverlayViewModel owner)
         {
@@ -253,6 +275,22 @@ public sealed partial class AddToPlaylistOverlayViewModel : ViewModelBase
             => await _owner.ToggleForAsync(this, ct);
 
         partial void OnIsInPlaylistChanged(bool value)
-            => OnPropertyChanged(nameof(ActionText));
+            => OnPropertyChanged(nameof(ActionIcon));
+        
+        private static FontFamily GetFont(string key)
+        {
+            var app = Application.Current;
+            if (app is null)
+                return FontFamily.Default;
+
+            // Use current theme variant (important for theme-aware resources)
+            var theme = app.ActualThemeVariant;
+
+            if (app.TryFindResource(key, theme, out var value) && value is FontFamily ff)
+                return ff;
+
+            // fallback if not found
+            return FontFamily.Default;
+        }
     }
 }

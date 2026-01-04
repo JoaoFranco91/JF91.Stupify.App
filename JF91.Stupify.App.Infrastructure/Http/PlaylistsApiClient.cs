@@ -12,8 +12,8 @@ public sealed class PlaylistsApiClient : IPlaylistsApi
     private readonly HttpClient _http;
     public PlaylistsApiClient(HttpClient http) => _http = http;
 
-    public Task<ServiceResponse<List<PlaylistDto>>> MyAsync(CancellationToken ct = default)
-        => ApiClient.GetAsync<List<PlaylistDto>>(_http, "api/playlists/my", ct);
+    public Task<ServiceResponse<List<PlaylistDto>>> MyAsync(MyPlaylistsRequestDto request, CancellationToken ct = default)
+        => ApiClient.GetAsync<List<PlaylistDto>>(_http, $"api/playlists/my?page={request.Page}&pageSize={request.PageSize}", ct);
 
     public Task<ServiceResponse<PlaylistDetailsDto>> GetByIdAsync(int id, CancellationToken ct = default)
         => ApiClient.GetAsync<PlaylistDetailsDto>(_http, $"api/playlists/get-by-id?id={id}", ct);

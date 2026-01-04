@@ -68,9 +68,62 @@ public partial class ShellView : UserControl
             e.Handled = true;
         }
     }
+    
+    private void OnInvitesBackdropPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (DataContext is ShellViewModel vm)
+        {
+            vm.CloseInvitesSheetCommand.Execute(null);
+            e.Handled = true;
+        }
+    }
+    
+    private void OnCreatePlaylistSheetBackdropPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (DataContext is ShellViewModel vm)
+        {
+            vm.CloseCreatePlaylistSheetCommand.Execute(null);
+            e.Handled = true;
+        }
+    }
+    
+    private void OnTrackSearchSheetBackdropPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (DataContext is ShellViewModel vm)
+        {
+            vm.CloseTrackSearchSheetCommand.Execute(null);
+            e.Handled = true;
+        }
+    }
+
+    private void OnMembersSheetBackdropPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (DataContext is ShellViewModel vm)
+        {
+            vm.CloseMembersSheetCommand.Execute(null);
+            e.Handled = true;
+        }
+    }
 
     private void OnModalCardPressed(object? sender, PointerPressedEventArgs e)
     {
         e.Handled = true; // prevent backdrop close when clicking inside the card
+    }
+    
+    private void OnTrackSearchQueryKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+
+        // Prevent “ding” / default handling
+        e.Handled = true;
+
+        if (DataContext is not ShellViewModel shell) return;
+        
+        if (string.IsNullOrWhiteSpace(shell.PlaylistDetails?.Search?.Query)) return;
+
+        // Execute the Search command
+        var cmd = shell.PlaylistDetails?.Search?.SearchCommand;
+        if (cmd?.CanExecute(null) == true)
+            cmd.Execute(null);
     }
 }

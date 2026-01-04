@@ -35,6 +35,7 @@ public sealed partial class PlayerViewModel : ViewModelBase
     private readonly IPlaylistTrackMembership _playlistMembership;
     private readonly IPlayerSheetActions _sheetActions;
     private readonly IShareService _share;
+    private readonly IFavoritesRefreshBus _favoritesBus;
 
     [ObservableProperty] private TrackDto? _track;
     [ObservableProperty] private bool _isFavorite;
@@ -112,7 +113,8 @@ public sealed partial class PlayerViewModel : ViewModelBase
         IPlaybackSettings settings,
         IPlaylistTrackMembership playlistMembership,
         IPlayerSheetActions sheetActions,
-        IShareService share)
+        IShareService share,
+        IFavoritesRefreshBus favoritesBus)
     {
         _player = player;
         _favorites = favorites;
@@ -122,6 +124,7 @@ public sealed partial class PlayerViewModel : ViewModelBase
         _playlistMembership = playlistMembership;
         _sheetActions = sheetActions;
         _share = share;
+        _favoritesBus = favoritesBus;
 
         if (_player is INotifyPropertyChanged npc)
         {
@@ -343,9 +346,16 @@ public sealed partial class PlayerViewModel : ViewModelBase
 
             var resp = await _favorites.ToggleAsync(Track.Id);
             if (resp.Success && resp.Data != null)
+            {
                 IsFavorite = resp.Data.IsFavorite;
+                
+                // 🔔 Notify the app (Library + Favorites) like TrackRowViewModel does
+                _favoritesBus.PublishFavoriteChanged(Track.Id, IsFavorite);
+            }
             else
+            {
                 Error = resp.Message;
+            }
         }
         catch (Exception ex)
         {

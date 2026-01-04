@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
@@ -26,6 +27,7 @@ public sealed partial class AddToPlaylistOverlayViewModel : ViewModelBase
 
     [ObservableProperty] private bool _isOpen;
     [ObservableProperty] private bool _isBusy;
+    [ObservableProperty] private bool _isLoadingMore;
     [ObservableProperty] private string? _error;
     [ObservableProperty] private TrackDto? _track;
     
@@ -40,6 +42,7 @@ public sealed partial class AddToPlaylistOverlayViewModel : ViewModelBase
     private int _page = 1;
     private const int _pageSize = 10;
     private bool _hasMore = true;
+    private CancellationTokenSource? _loadCts;
 
     public AddToPlaylistOverlayViewModel(
         IPlaylistsApi playlists, 
@@ -62,35 +65,156 @@ public sealed partial class AddToPlaylistOverlayViewModel : ViewModelBase
 
     public async Task OpenAsync(TrackDto track, OverlayPresentation presentation, CancellationToken ct = default)
     {
+        if (IsBusy) return;
+        
         Presentation = presentation;
+        
+        _loadCts?.Cancel();
+        _loadCts = new CancellationTokenSource();
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _loadCts.Token);
         
         Track = track;
         Error = null;
         IsOpen = true;
         IsBusy = true;
-        
-        Items.Clear();
+        IsLoadingMore = false;
 
         try
         {
-            var resp = await _playlists.MyAsync(BuildRequest(page: 1), ct);
+            Items.Clear();
+            _page = 1;
+            _hasMore = true;
+            
+            var resp = await _playlists.MyAsync(BuildRequest(page: 1), linked.Token);
+            if (!resp.Success || resp.Data is null)
+            {
+                Error = resp.Message;
+                _hasMore = false;
+                return;
+            }
+            
+            AppendRows(resp.Data);
+
+            _page = 1;
+            _hasMore = resp.Data.Count >= _pageSize;
+            
+            // Now resolve membership per playlist with limited concurrency
+            await ResolveMembershipAsync(track.Id, ct);
+        }
+        catch (OperationCanceledException)
+        {
+            // ignore
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+    
+    public async Task LoadMoreAsync(CancellationToken ct = default)
+    {
+        // must be open and have a track
+        if (!IsOpen || Track is null) return;
+
+        // don’t load more while busy (toggle/add/remove uses IsBusy)
+        if (IsBusy || IsLoadingMore) return;
+
+        if (!_hasMore) return;
+
+        IsLoadingMore = true;
+        Error = null;
+
+        _loadCts?.Cancel();
+        _loadCts = new CancellationTokenSource();
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _loadCts.Token);
+
+        try
+        {
+            var nextPage = _page + 1;
+
+            var resp = await _playlists.MyAsync(BuildRequest(nextPage), linked.Token);
             if (!resp.Success || resp.Data is null)
             {
                 Error = resp.Message;
                 return;
             }
 
-            // Create rows immediately so UI shows list fast
-            foreach (var p in resp.Data)
-                Items.Add(new PlaylistPickRow(p, this));
+            if (resp.Data.Count == 0)
+            {
+                _hasMore = false;
+                return;
+            }
 
-            // Now resolve membership per playlist with limited concurrency
-            await ResolveMembershipAsync(track.Id, ct);
+            AppendRows(resp.Data);
+
+            // update paging state
+            _page = nextPage;
+            _hasMore = resp.Data.Count >= _pageSize;
+
+            // resolve membership ONLY for the newly appended rows
+            // (safe + avoids re-checking the entire list every page)
+            await ResolveMembershipForRowsAsync(Track.Id, resp.Data.Select(x => x.Id).ToHashSet(), ct);
+        }
+        catch (OperationCanceledException)
+        {
+            // ignore
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
         }
         finally
         {
-            IsBusy = false;
+            IsLoadingMore = false;
         }
+    }
+    
+    private void AppendRows(IReadOnlyList<PlaylistDto> playlists)
+    {
+        foreach (var p in playlists)
+        {
+            // prevent duplicates across pages
+            if (Items.Any(x => x.Playlist.Id == p.Id))
+                continue;
+
+            // build the same row VM you already use today
+            Items.Add(new PlaylistPickRow(p, this));
+        }
+    }
+    
+    private async Task ResolveMembershipForRowsAsync(int trackId, HashSet<int> playlistIds, CancellationToken ct)
+    {
+        using var gate = new SemaphoreSlim(4);
+
+        var rows = Items.Where(r => playlistIds.Contains(r.Playlist.Id)).ToList();
+
+        var tasks = rows.Select(async row =>
+        {
+            await gate.WaitAsync(ct);
+            try
+            {
+                var details = await _playlists.GetByIdAsync(row.Playlist.Id, ct);
+                if (!details.Success || details.Data is null) return;
+
+                var isIn = ContainsTrack(details.Data, trackId);
+
+                Dispatcher.UIThread.Post(() => row.IsInPlaylist = isIn);
+            }
+            catch
+            {
+                // swallow
+            }
+            finally
+            {
+                gate.Release();
+            }
+        });
+
+        await Task.WhenAll(tasks);
     }
     
     private MyPlaylistsRequestDto BuildRequest(int page) => new()
@@ -104,13 +228,18 @@ public sealed partial class AddToPlaylistOverlayViewModel : ViewModelBase
     [RelayCommand]
     private void Close()
     {
+        _loadCts?.Cancel();
+
         IsOpen = false;
         Track = null;
         Error = null;
         Items.Clear();
         IsBusy = false;
-        
-        // optional: reset so next open from “normal places” remains sheet
+        IsLoadingMore = false;
+
+        _page = 1;
+        _hasMore = true;
+
         Presentation = OverlayPresentation.Sheet;
     }
 
@@ -193,7 +322,6 @@ public sealed partial class AddToPlaylistOverlayViewModel : ViewModelBase
         await Task.WhenAll(tasks);
     }
     
-    // TODO: adapt this to your PlaylistDetailsDto shape
     private static bool ContainsTrack(PlaylistDetailsDto details, int trackId)
     {
         // Common patterns:
@@ -249,6 +377,13 @@ public sealed partial class AddToPlaylistOverlayViewModel : ViewModelBase
         {
             row.IsBusy = false;
         }
+    }
+    
+    public override void Dispose()
+    {
+        _loadCts?.Cancel();
+        _loadCts?.Dispose();
+        base.Dispose();
     }
     
     public sealed partial class PlaylistPickRow : ObservableObject

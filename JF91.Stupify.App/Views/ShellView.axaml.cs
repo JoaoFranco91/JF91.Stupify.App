@@ -18,6 +18,9 @@ public partial class ShellView : UserControl
         // - Commit on release
         MiniSeekSlider.AddHandler(PointerPressedEvent, OnMiniSeekPressed, RoutingStrategies.Tunnel);
         MiniSeekSlider.AddHandler(PointerReleasedEvent, OnMiniSeekReleased, RoutingStrategies.Tunnel);
+        
+        // ✅ Add-to-playlist sheet: infinite scroll
+        AddToPlaylistSheetList.AddHandler(ScrollViewer.ScrollChangedEvent, OnAddToPlaylistSheetScrollChanged, RoutingStrategies.Bubble);
     }
     
     private void OnMiniSeekPressed(object? sender, PointerPressedEventArgs e)
@@ -30,6 +33,23 @@ public partial class ShellView : UserControl
     {
         if (DataContext is ShellViewModel shell)
             await shell.NowPlaying.CommitMiniSeekAsync();
+    }
+    
+    private async void OnAddToPlaylistSheetScrollChanged(object? sender, ScrollChangedEventArgs e)
+    {
+        if (DataContext is not ShellViewModel shell) return;
+        if (!shell.IsAddToPlaylistSheetPresented) return;
+        if (e.Source is not ScrollViewer sv) return;
+
+        const double thresholdPx = 120;
+        var distanceToBottom = sv.Extent.Height - (sv.Offset.Y + sv.Viewport.Height);
+
+        if (distanceToBottom <= thresholdPx)
+        {
+            // only try when the overlay is not already paging
+            if (!shell.AddToPlaylist.IsLoadingMore)
+                await shell.AddToPlaylist.LoadMoreAsync();
+        }
     }
     
     private void OnPlayerBackdropPressed(object? sender, PointerPressedEventArgs e)

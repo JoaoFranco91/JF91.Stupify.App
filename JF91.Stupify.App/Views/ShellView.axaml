@@ -549,7 +549,8 @@
           Background="{StaticResource BrushSurface}"
           CornerRadius="18,18,0,0"
           Padding="0"
-          MinHeight="420">
+          MinHeight="420"
+          MaxHeight="420">
 
           <Border.Transitions>
             <Transitions>
@@ -557,9 +558,10 @@
             </Transitions>
           </Border.Transitions>
 
-          <StackPanel Spacing="10">
+          <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
 
-            <Grid ColumnDefinitions="*,Auto" Margin="15">
+            <!-- header -->
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="15">
               <TextBlock Grid.Column="0"
                          FontSize="16"
                          VerticalAlignment="Center"
@@ -587,16 +589,22 @@
                       Classes="Ghost"/>
             </Grid>
 
-            <TextBlock Text="{Binding AddToPlaylist.Error}"
-              Foreground="Red"
-              IsVisible="{Binding AddToPlaylist.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+            <!-- error -->
+            <TextBlock Grid.Row="1" Text="{Binding AddToPlaylist.Error}"
+                       Foreground="Red"
+                       IsVisible="{Binding AddToPlaylist.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
             
-            <ListBox x:Name="AddToPlaylistSheetList" 
-                     ItemsSource="{Binding AddToPlaylist.Items}" 
-                     Background="{StaticResource BrushSurface}">
+            <!-- list takes remaining space -->
+            <ListBox Grid.Row="2" x:Name="AddToPlaylistSheetList"
+                     ItemsSource="{Binding AddToPlaylist.Items}"
+                     Background="{StaticResource BrushSurface}"
+                     Padding="10,0,10,10"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+
               <ListBox.ItemTemplate>
                 <DataTemplate>
-                  <Border Padding="10" Margin="0,6" CornerRadius="12" Background="#10101010">
+                  <Border Padding="10" CornerRadius="12" Background="#10101010">
                     <DockPanel>
                       <Button DockPanel.Dock="Right"
                               Classes="IconCircle"
@@ -609,13 +617,24 @@
                                    HorizontalAlignment="Center"
                                    VerticalAlignment="Center"/>
                       </Button>
-                      <TextBlock Text="{Binding Playlist.Name}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+
+                      <TextBlock Text="{Binding Playlist.Name}"
+                                 FontWeight="SemiBold"
+                                 VerticalAlignment="Center"/>
                     </DockPanel>
                   </Border>
                 </DataTemplate>
               </ListBox.ItemTemplate>
             </ListBox>
-          </StackPanel>
+
+            <!-- load more indicator fixed at bottom -->
+            <ProgressBar Grid.Row="3" 
+                         Height="4"
+                         Margin="15,0,15,15"
+                         IsIndeterminate="True"
+                         IsVisible="{Binding AddToPlaylist.IsLoadingMore}"/>
+
+          </Grid>
         </Border>
       </Grid>
     </Border>

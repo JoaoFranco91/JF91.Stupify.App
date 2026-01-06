@@ -18,9 +18,10 @@ public interface IPlaylistsApi
     Task<ServiceResponse<PlaylistDto>> UpdateAsync(PlaylistUpdateRequestDto request, CancellationToken ct = default);
     Task<ServiceResponse<bool>> DeleteAsync(int id, CancellationToken ct = default);
     
-    Task<ServiceResponse<List<PlaylistMemberDto>>> MembersAsync(int playlistId, CancellationToken ct = default);
+    Task<ServiceResponse<List<PlaylistMemberDto>>> MembersAsync(PlaylistMembersRequestDto req, CancellationToken ct = default);
     Task<ServiceResponse<bool>> InviteByEmailAsync(AddPlaylistMemberRequestDto req, CancellationToken ct = default);
-    Task<ServiceResponse<List<PlaylistInviteDto>>> GetMyInvitesAsync(CancellationToken ct = default);
+    Task<ServiceResponse<List<PlaylistInviteDto>>> GetMyInvitesAsync(MyInvitesRequestDto request, CancellationToken ct = default);
+    Task<ServiceResponse<int>> GetMyInvitesCountAsync(CancellationToken ct = default);
     Task<ServiceResponse<bool>> ReplyInviteAsync(RespondPlaylistInviteRequestDto request, CancellationToken ct = default);
     Task<ServiceResponse<bool>> UpdateMemberAsync(UpdatePlaylistMemberRequestDto req, CancellationToken ct = default);
     Task<ServiceResponse<bool>> RemoveMemberAsync(DeletePlaylistMemberRequestDto req, CancellationToken ct = default);

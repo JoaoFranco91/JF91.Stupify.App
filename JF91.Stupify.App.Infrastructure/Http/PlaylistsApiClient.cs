@@ -41,14 +41,17 @@ public sealed class PlaylistsApiClient : IPlaylistsApi
     public Task<ServiceResponse<bool>> DeleteAsync(int id, CancellationToken ct = default)
         => ApiClient.DeleteAsync<bool>(_http, $"api/playlists/delete?id={id}", null, ct);
 
-    public Task<ServiceResponse<List<PlaylistMemberDto>>> MembersAsync(int playlistId, CancellationToken ct = default)
-        => ApiClient.GetAsync<List<PlaylistMemberDto>>(_http, $"api/playlists/members?playlistId={playlistId}", ct);
+    public Task<ServiceResponse<List<PlaylistMemberDto>>> MembersAsync(PlaylistMembersRequestDto req, CancellationToken ct = default)
+        => ApiClient.GetAsync<List<PlaylistMemberDto>>(_http, $"api/playlists/members?playlistId={req.PlaylistId}&page={req.Page}&pageSize={req.PageSize}", ct);
 
     public Task<ServiceResponse<bool>> InviteByEmailAsync(AddPlaylistMemberRequestDto request, CancellationToken ct = default)
         => ApiClient.PostAsync<bool>(_http, "api/playlists/invite-by-email", request, ct);
 
-    public Task<ServiceResponse<List<PlaylistInviteDto>>> GetMyInvitesAsync(CancellationToken ct = default)
-        => ApiClient.GetAsync<List<PlaylistInviteDto>>(_http, "api/playlists/get-my-invites", ct);
+    public Task<ServiceResponse<List<PlaylistInviteDto>>> GetMyInvitesAsync(MyInvitesRequestDto request, CancellationToken ct = default)
+        => ApiClient.GetAsync<List<PlaylistInviteDto>>(_http, $"api/playlists/get-my-invites?page={request.Page}&pageSize={request.PageSize}", ct);
+
+    public Task<ServiceResponse<int>> GetMyInvitesCountAsync(CancellationToken ct = default)
+        => ApiClient.GetAsync<int>(_http, $"api/playlists/get-my-invites-count", ct);
 
     public Task<ServiceResponse<bool>> ReplyInviteAsync(RespondPlaylistInviteRequestDto request, CancellationToken ct = default)
         => ApiClient.PostAsync<bool>(_http, "api/playlists/reply-invite", request, ct);

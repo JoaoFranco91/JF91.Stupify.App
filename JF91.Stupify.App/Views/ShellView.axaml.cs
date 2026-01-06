@@ -9,6 +9,12 @@ namespace JF91.Stupify.App.Views;
 
 public partial class ShellView : UserControl
 {
+    private bool _addToPlaylistSheetLoadMoreInFlight;
+    private bool _addToPlaylistModalLoadMoreInFlight;
+    private bool _invitesLoadMoreInFlight;
+    private bool _trackSearchLoadMoreInFlight;
+    private bool _membersLoadMoreInFlight;
+    
     public ShellView()
     {
         InitializeComponent();
@@ -21,6 +27,13 @@ public partial class ShellView : UserControl
         
         // ✅ Add-to-playlist sheet: infinite scroll
         AddToPlaylistSheetList.AddHandler(ScrollViewer.ScrollChangedEvent, OnAddToPlaylistSheetScrollChanged, RoutingStrategies.Bubble);
+        AddToPlaylistModalList.AddHandler(ScrollViewer.ScrollChangedEvent, OnAddToPlaylistModalScrollChanged, RoutingStrategies.Bubble);
+
+        PlaylistInvitesSheetList.AddHandler(ScrollViewer.ScrollChangedEvent, OnInvitesSheetScrollChanged, RoutingStrategies.Bubble);
+        
+        AddTrackToPlaylistList.AddHandler(ScrollViewer.ScrollChangedEvent, OnTrackSearchSheetScrollChanged, RoutingStrategies.Bubble);
+
+        PlaylistMembersList.AddHandler(ScrollViewer.ScrollChangedEvent, OnMembersSheetScrollChanged, RoutingStrategies.Bubble);
     }
     
     private void OnMiniSeekPressed(object? sender, PointerPressedEventArgs e)
@@ -43,12 +56,138 @@ public partial class ShellView : UserControl
 
         const double thresholdPx = 120;
         var distanceToBottom = sv.Extent.Height - (sv.Offset.Y + sv.Viewport.Height);
+        if (distanceToBottom > thresholdPx) return;
+        
+        if (_addToPlaylistSheetLoadMoreInFlight) return;
+        if (shell.AddToPlaylist.IsLoadingMore || shell.AddToPlaylist.IsBusy) return;
 
-        if (distanceToBottom <= thresholdPx)
+        _addToPlaylistSheetLoadMoreInFlight = true;
+        try
         {
-            // only try when the overlay is not already paging
-            if (!shell.AddToPlaylist.IsLoadingMore)
-                await shell.AddToPlaylist.LoadMoreAsync();
+            await shell.AddToPlaylist.LoadMoreAsync();
+        }
+        finally
+        {
+            _addToPlaylistSheetLoadMoreInFlight = false;
+        }
+    }
+    
+    private async void OnAddToPlaylistModalScrollChanged(object? sender, ScrollChangedEventArgs e)
+    {
+        if (DataContext is not ShellViewModel shell) return;
+        if (!shell.AddToPlaylist.IsModalOpen) return;
+        if (e.Source is not ScrollViewer sv) return;
+
+        const double thresholdPx = 120;
+        var distanceToBottom = sv.Extent.Height - (sv.Offset.Y + sv.Viewport.Height);
+        if (distanceToBottom > thresholdPx) return;
+
+        if (_addToPlaylistModalLoadMoreInFlight) return;
+        if (shell.AddToPlaylist.IsLoadingMore || shell.AddToPlaylist.IsBusy) return;
+
+        _addToPlaylistModalLoadMoreInFlight = true;
+        try
+        {
+            await shell.AddToPlaylist.LoadMoreAsync();
+        }
+        finally
+        {
+            _addToPlaylistModalLoadMoreInFlight = false;
+        }
+    }
+    
+    private async void OnInvitesSheetScrollChanged(object? sender, ScrollChangedEventArgs e)
+    {
+        if (DataContext is not ShellViewModel shell) return;
+
+        // Only when sheet is visible
+        if (!shell.IsInvitesSheetPresented) return;
+
+        if (e.Source is not ScrollViewer sv) return;
+
+        const double thresholdPx = 120;
+        var distanceToBottom = sv.Extent.Height - (sv.Offset.Y + sv.Viewport.Height);
+
+        if (distanceToBottom > thresholdPx) return;
+
+        // Avoid spam while awaiting (ScrollChanged can fire a LOT)
+        if (_invitesLoadMoreInFlight) return;
+
+        // Don’t try while already paging / busy
+        if (shell.PlaylistInvites.IsLoadingMore || shell.PlaylistInvites.IsBusy) return;
+
+        _invitesLoadMoreInFlight = true;
+        try
+        {
+            await shell.PlaylistInvites.LoadMoreAsync();
+        }
+        finally
+        {
+            _invitesLoadMoreInFlight = false;
+        }
+    }
+    
+    private async void OnTrackSearchSheetScrollChanged(object? sender, ScrollChangedEventArgs e)
+    {
+        if (DataContext is not ShellViewModel shell) return;
+
+        // sheet must be visible and details must exist
+        if (!shell.IsTrackSearchSheetPresented) return;
+        if (shell.PlaylistDetails?.Search is null) return;
+
+        if (e.Source is not ScrollViewer sv) return;
+
+        const double thresholdPx = 120;
+        var distanceToBottom = sv.Extent.Height - (sv.Offset.Y + sv.Viewport.Height);
+        if (distanceToBottom > thresholdPx) return;
+
+        if (_trackSearchLoadMoreInFlight) return;
+
+        var search = shell.PlaylistDetails.Search;
+
+        // don't spam while busy/paging
+        if (search.IsBusy || search.IsLoadingMore) return;
+
+        _trackSearchLoadMoreInFlight = true;
+        try
+        {
+            await search.LoadMoreAsync();
+        }
+        finally
+        {
+            _trackSearchLoadMoreInFlight = false;
+        }
+    }
+    
+    private async void OnMembersSheetScrollChanged(object? sender, ScrollChangedEventArgs e)
+    {
+        if (DataContext is not ShellViewModel shell) return;
+
+        // Only when sheet is visible and details exist
+        if (!shell.IsMembersSheetPresented) return;
+        if (shell.PlaylistDetails?.Members is null) return;
+
+        if (e.Source is not ScrollViewer sv) return;
+
+        const double thresholdPx = 120;
+        var distanceToBottom = sv.Extent.Height - (sv.Offset.Y + sv.Viewport.Height);
+        if (distanceToBottom > thresholdPx) return;
+
+        if (_membersLoadMoreInFlight) return;
+
+        var members = shell.PlaylistDetails.Members;
+
+        // Don’t spam while already busy/paging
+        if (members.IsBusy || members.IsLoadingMore) return;
+
+        _membersLoadMoreInFlight = true;
+        try
+        {
+            await members.LoadMoreAsync();
+        }
+        finally
+        {
+            _membersLoadMoreInFlight = false;
         }
     }
     

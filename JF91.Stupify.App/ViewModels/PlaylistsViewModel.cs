@@ -139,8 +139,8 @@ public sealed partial class PlaylistsViewModel : ViewModelBase
             _myPlaylistsState.Set(Items.Select(p => p.Id));
 
             // refresh invites count (only on full reload)
-            var invites = await _playlists.GetMyInvitesAsync(linked.Token);
-            InviteCount = (invites.Success && invites.Data != null) ? invites.Data.Count : 0;
+            var inviteCount = await _playlists.GetMyInvitesCountAsync(linked.Token);
+            InviteCount = (inviteCount.Success && inviteCount.Data != null) ? inviteCount.Data : 0;
 
             OnPropertyChanged(nameof(FilteredItems));
         }

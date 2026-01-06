@@ -1,5 +1,7 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -16,9 +18,17 @@ public sealed partial class PlaylistInvitesOverlayViewModel : ViewModelBase
 
     [ObservableProperty] private bool _isOpen;
     [ObservableProperty] private bool _isBusy;
+    [ObservableProperty] private bool _isLoadingMore;
     [ObservableProperty] private string? _error;
 
     public ObservableCollection<PlaylistInviteDto> Items { get; } = new();
+    
+    // paging state
+    private int _page = 1;
+    private const int _pageSize = 10;
+    private bool _hasMore = true;
+    
+    private CancellationTokenSource? _loadCts;
 
     public PlaylistInvitesOverlayViewModel(IPlaylistsApi playlists, IPlaylistsRefreshBus bus)
     {
@@ -36,9 +46,17 @@ public sealed partial class PlaylistInvitesOverlayViewModel : ViewModelBase
     [RelayCommand]
     public void Close()
     {
-        // Requirement: close only manually -> OK (we only close here)
+        _loadCts?.Cancel();
+
         IsOpen = false;
         Error = null;
+
+        Items.Clear();
+        IsBusy = false;
+        IsLoadingMore = false;
+
+        _page = 1;
+        _hasMore = true;
     }
 
     [RelayCommand]
@@ -46,26 +64,119 @@ public sealed partial class PlaylistInvitesOverlayViewModel : ViewModelBase
     {
         if (IsBusy) return;
 
+        _loadCts?.Cancel();
+        _loadCts = new CancellationTokenSource();
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _loadCts.Token);
+
         Error = null;
         IsBusy = true;
+        IsLoadingMore = false;
 
         try
         {
-            var resp = await _playlists.GetMyInvitesAsync(ct);
+            Items.Clear();
+            _page = 1;
+            _hasMore = true;
+
+            var resp = await _playlists.GetMyInvitesAsync(BuildRequest(page: 1), linked.Token);
             if (!resp.Success || resp.Data is null)
             {
                 Error = resp.Message;
-                Items.Clear();
+                _hasMore = false;
                 return;
             }
 
-            Items.Clear();
-            foreach (var x in resp.Data)
-                Items.Add(x);
+            AppendRows(resp.Data);
+
+            _page = 1;
+            _hasMore = resp.Data.Count >= _pageSize;
         }
-        catch (Exception ex) { Error = ex.Message; }
-        finally { IsBusy = false; }
+        catch (OperationCanceledException)
+        {
+            // ignore
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
+
+    public async Task LoadMoreAsync(CancellationToken ct = default)
+    {
+        // Must be open
+        if (!IsOpen) return;
+
+        // Avoid loading more during busy operations (accept/decline uses IsBusy)
+        if (IsBusy || IsLoadingMore) return;
+
+        if (!_hasMore) return;
+
+        IsLoadingMore = true;
+        Error = null;
+
+        _loadCts?.Cancel();
+        _loadCts = new CancellationTokenSource();
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _loadCts.Token);
+
+        try
+        {
+            var nextPage = _page + 1;
+
+            var resp = await _playlists.GetMyInvitesAsync(BuildRequest(page: nextPage), linked.Token);
+            if (!resp.Success || resp.Data is null)
+            {
+                Error = resp.Message;
+                return;
+            }
+
+            if (resp.Data.Count == 0)
+            {
+                _hasMore = false;
+                return;
+            }
+
+            AppendRows(resp.Data);
+
+            _page = nextPage;
+            _hasMore = resp.Data.Count >= _pageSize;
+        }
+        catch (OperationCanceledException)
+        {
+            // ignore
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+        finally
+        {
+            IsLoadingMore = false;
+        }
+    }
+
+    private void AppendRows(IReadOnlyList<PlaylistInviteDto> invites)
+    {
+        foreach (var x in invites)
+        {
+            // avoid duplicates across pages
+            if (Items.Any(i => i.InviteId == x.InviteId))
+                continue;
+
+            Items.Add(x);
+        }
+    }
+    
+    private MyInvitesRequestDto BuildRequest(int page) => new()
+    {
+        Page = page,
+        PageSize = _pageSize,
+        SortBy = "created_at",
+        SortDir = "desc"
+    };
 
     [RelayCommand]
     public async Task AcceptAsync(PlaylistInviteDto invite, CancellationToken ct = default)
@@ -105,5 +216,12 @@ public sealed partial class PlaylistInvitesOverlayViewModel : ViewModelBase
         }
         catch (Exception ex) { Error = ex.Message; }
         finally { IsBusy = false; }
+    }
+    
+    public override void Dispose()
+    {
+        _loadCts?.Cancel();
+        _loadCts?.Dispose();
+        base.Dispose();
     }
 }

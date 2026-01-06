@@ -598,7 +598,7 @@
             <ListBox Grid.Row="2" x:Name="AddToPlaylistSheetList"
                      ItemsSource="{Binding AddToPlaylist.Items}"
                      Background="{StaticResource BrushSurface}"
-                     Padding="10,0,10,10"
+                     Padding="0"
                      ScrollViewer.VerticalScrollBarVisibility="Auto"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
 
@@ -630,7 +630,7 @@
             <!-- load more indicator fixed at bottom -->
             <ProgressBar Grid.Row="3" 
                          Height="4"
-                         Margin="15,0,15,15"
+                         Margin="15,0,15,0"
                          IsIndeterminate="True"
                          IsVisible="{Binding AddToPlaylist.IsLoadingMore}"/>
 
@@ -655,67 +655,81 @@
               Padding="0"
               HorizontalAlignment="Center"
               VerticalAlignment="Center"
-              PointerPressed="OnModalCardPressed">
+              PointerPressed="OnModalCardPressed"
+              MinHeight="420"
+              MaxHeight="420">
         
-        <StackPanel Spacing="10">
-          <DockPanel>
-            <Grid ColumnDefinitions="*,Auto" Margin="15">
-              <TextBlock Grid.Column="0"
-                         FontSize="16"
-                         VerticalAlignment="Center"
-                         TextWrapping="Wrap">
+        <!-- ✅ Grid so list can scroll -->
+        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="10">
 
-                <Run Text="Add or remove"/>
+          <!-- Header -->
+          <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="15">
+            <TextBlock Grid.Column="0"
+                       FontSize="16"
+                       VerticalAlignment="Center"
+                       TextWrapping="Wrap">
+              <Run Text="Add or remove "/>
+              <Run Text="{Binding AddToPlaylist.Track.Title}" FontWeight="SemiBold"/>
+              <Run Text=" from "/>
+              <Run Text="{Binding AddToPlaylist.Track.Artist}" FontWeight="SemiBold"/>
+              <Run Text=" in a playlist"/>
+            </TextBlock>
 
-                <Run Text="{Binding AddToPlaylist.Track.Title}"
-                     FontWeight="SemiBold"/>
+            <Button Grid.Column="1"
+                    Content="✕"
+                    Command="{Binding AddToPlaylist.CloseCommand}"
+                    Width="42"
+                    Classes="Ghost"/>
+          </Grid>
 
-                <Run Text="from"/>
-
-                <Run Text="{Binding AddToPlaylist.Track.Artist}"
-                     FontWeight="SemiBold"/>
-
-                <Run Text="in a playlist"/>
-              </TextBlock>
-
-              <Button Grid.Column="1" Content="✕"
-                      DockPanel.Dock="Right"
-                      Command="{Binding AddToPlaylist.CloseCommand}"
-                      Width="42"
-                      Classes="Ghost"/>
-            </Grid>
-          </DockPanel>
-
-          <TextBlock Text="{Binding AddToPlaylist.Error}"
+          <!-- Error -->
+          <TextBlock Grid.Row="1"
+                     Margin="15,0,15,0"
+                     Text="{Binding AddToPlaylist.Error}"
                      Foreground="Red"
                      IsVisible="{Binding AddToPlaylist.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
 
-          <ListBox x:Name="AddToPlaylistModalList" 
-                   ItemsSource="{Binding AddToPlaylist.Items}" 
-                   Background="{StaticResource BrushSurface}"
-                   CornerRadius="0, 0, 14, 14">
-            <ListBox.ItemTemplate>
-              <DataTemplate>
-                <Border Padding="10" Margin="0,6" CornerRadius="12" Background="#10101010">
-                  <DockPanel>
-                    <Button DockPanel.Dock="Right"
-                            Classes="IconCircle"
-                            IsEnabled="{Binding !IsBusy}"
-                            Command="{Binding ToggleCommand}">
-                      <TextBlock Text="{Binding ActionIcon}"
-                                 FontFamily="{Binding ActionIconFont}"
-                                 FontSize="20"
-                                 Foreground="{StaticResource BrushGold}"
-                                 HorizontalAlignment="Center"
+          <Grid Grid.Row="2">
+            <!-- ✅ Scrollable list -->
+            <ListBox x:Name="AddToPlaylistModalList"
+                     ItemsSource="{Binding AddToPlaylist.Items}"
+                     Background="{StaticResource BrushSurface}"
+                     Padding="0"
+                     CornerRadius="0,0,14,14"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <Border Padding="10" Margin="0" CornerRadius="0" Background="#10101010">
+                    <DockPanel>
+                      <Button DockPanel.Dock="Right"
+                              Classes="IconCircle"
+                              IsEnabled="{Binding !IsBusy}"
+                              Command="{Binding ToggleCommand}">
+                        <TextBlock Text="{Binding ActionIcon}"
+                                   FontFamily="{Binding ActionIconFont}"
+                                   FontSize="20"
+                                   Foreground="{StaticResource BrushGold}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"/>
+                      </Button>
+
+                      <TextBlock Text="{Binding Playlist.Name}"
+                                 FontWeight="SemiBold"
                                  VerticalAlignment="Center"/>
-                    </Button>
-                    <TextBlock Text="{Binding Playlist.Name}" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                  </DockPanel>
-                </Border>
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-        </StackPanel>
+                    </DockPanel>
+                  </Border>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+
+            <!-- ✅ Loading more indicator -->
+            <ProgressBar Height="4"
+                         Margin="15,0,15,15"
+                         IsIndeterminate="True"
+                         IsVisible="{Binding AddToPlaylist.IsLoadingMore}"/>
+          </Grid>
+        </Grid>
       </Border>
     </Border>
     
@@ -906,7 +920,8 @@
                 Background="{StaticResource BrushSurface}"
                 CornerRadius="18,18,0,0"
                 Padding="0"
-                MinHeight="520">
+                MinHeight="420"
+                Height="420">
 
           <Border.Transitions>
             <Transitions>
@@ -914,10 +929,11 @@
             </Transitions>
           </Border.Transitions>
 
-          <StackPanel Spacing="10">
+          <!-- Use Grid so ListBox can stretch -->
+          <Grid RowDefinitions="Auto,Auto,Auto,*">
 
             <!-- header -->
-            <Grid ColumnDefinitions="Auto,*,Auto" Margin="15">
+            <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="15">
               <TextBlock Grid.Column="0"
                          Text="My Invites"
                          FontSize="16"
@@ -931,94 +947,107 @@
                       Command="{Binding CloseInvitesSheetCommand}"/>
             </Grid>
 
-            <ProgressBar IsVisible="{Binding PlaylistInvites.IsBusy}"
+            <!-- top loading bar (full refresh / accept / decline busy) -->
+            <ProgressBar Grid.Row="1"
+                         IsVisible="{Binding PlaylistInvites.IsBusy}"
                          IsIndeterminate="True"
                          Height="4"/>
 
-            <TextBlock Text="{Binding PlaylistInvites.Error}"
+            <TextBlock Grid.Row="2"
+                       Margin="15,6,15,0"
+                       Text="{Binding PlaylistInvites.Error}"
                        Foreground="Red"
                        IsVisible="{Binding PlaylistInvites.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
 
-            <ListBox x:Name="PlaylistInvitesSheetList" 
-                     ItemsSource="{Binding PlaylistInvites.Items}" 
-                     Background="{StaticResource BrushSurface}">
-              <ListBox.ItemTemplate>
-                <DataTemplate>
-                  <Border Padding="10"
-                          Margin="0,6"
-                          CornerRadius="12"
-                          Background="#10101010">
-                    <DockPanel>
+            <!-- List + overlay bottom loading bar -->
+            <Grid Grid.Row="3" Margin="0">
+              <ListBox x:Name="PlaylistInvitesSheetList"
+                       ItemsSource="{Binding PlaylistInvites.Items}"
+                       Background="{StaticResource BrushSurface}"
+                       Padding="0"
+                       ScrollViewer.VerticalScrollBarVisibility="Auto"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <Border Padding="10"
+                            Background="#10101010">
+                      <DockPanel>
 
-                      <!-- Right actions (icons) -->
-                      <StackPanel DockPanel.Dock="Right"
-                                  Orientation="Horizontal"
-                                  Spacing="8"
-                                  VerticalAlignment="Center">
+                        <!-- Right actions (icons) -->
+                        <StackPanel DockPanel.Dock="Right"
+                                    Orientation="Horizontal"
+                                    Spacing="8"
+                                    VerticalAlignment="Center">
 
-                        <!-- Accept -->
-                        <Button Classes="IconCircle"
-                                Command="{Binding $parent[ListBox].DataContext.PlaylistInvites.AcceptCommand}"
-                                CommandParameter="{Binding}">
-                          <!-- check icon -->
-                          <TextBlock FontFamily="{StaticResource FaLight}"
-                                     Text="&#xF00C;"
-                                     FontSize="16"
-                                     Foreground="{StaticResource BrushGold}"
-                                     HorizontalAlignment="Center"
-                                     VerticalAlignment="Center"/>
-                        </Button>
+                          <!-- Accept -->
+                          <Button Classes="IconCircle"
+                                  Command="{Binding $parent[ListBox].DataContext.PlaylistInvites.AcceptCommand}"
+                                  CommandParameter="{Binding}">
+                            <!-- check icon -->
+                            <TextBlock FontFamily="{StaticResource FaLight}"
+                                       Text="&#xF00C;"
+                                       FontSize="16"
+                                       Foreground="{StaticResource BrushGold}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"/>
+                          </Button>
 
-                        <!-- Decline -->
-                        <Button Classes="IconCircle"
-                                Command="{Binding $parent[ListBox].DataContext.PlaylistInvites.DeclineCommand}"
-                                CommandParameter="{Binding}">
-                          <!-- xmark icon -->
-                          <TextBlock FontFamily="{StaticResource FaLight}"
-                                     Text="&#xF00D;"
-                                     FontSize="16"
-                                     Foreground="{StaticResource BrushGold}"
-                                     HorizontalAlignment="Center"
-                                     VerticalAlignment="Center"/>
-                        </Button>
+                          <!-- Decline -->
+                          <Button Classes="IconCircle"
+                                  Command="{Binding $parent[ListBox].DataContext.PlaylistInvites.DeclineCommand}"
+                                  CommandParameter="{Binding}">
+                            <!-- xmark icon -->
+                            <TextBlock FontFamily="{StaticResource FaLight}"
+                                       Text="&#xF00D;"
+                                       FontSize="16"
+                                       Foreground="{StaticResource BrushGold}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"/>
+                          </Button>
 
-                      </StackPanel>
+                        </StackPanel>
 
-                      <!-- Info -->
-                      <StackPanel Spacing="2">
+                        <!-- Info -->
+                        <StackPanel Spacing="2">
 
-                        <!-- Playlist name (always) -->
-                        <TextBlock Text="{Binding PlaylistName}"
-                                   FontWeight="SemiBold"/>
+                          <!-- Playlist name (always) -->
+                          <TextBlock Text="{Binding PlaylistName}"
+                                     FontWeight="SemiBold"/>
 
-                        <!-- Description (only if not null/empty) -->
-                        <TextBlock Text="{Binding PlaylistDescription}"
-                                   Opacity="0.7"
-                                   FontSize="12"
-                                   IsVisible="{Binding PlaylistDescription, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                          <!-- Description (only if not null/empty) -->
+                          <TextBlock Text="{Binding PlaylistDescription}"
+                                     Opacity="0.7"
+                                     FontSize="12"
+                                     IsVisible="{Binding PlaylistDescription, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
 
-                        <!-- Invited by (only if not null/empty) -->
-                        <TextBlock Text="{Binding InvitedByEmail, StringFormat=Invited by: {0}}"
-                                   Opacity="0.6"
-                                   FontSize="12"
-                                   Margin="0,4,0,0"
-                                   IsVisible="{Binding InvitedByEmail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                          <!-- Invited by (only if not null/empty) -->
+                          <TextBlock Text="{Binding InvitedByEmail, StringFormat=Invited by: {0}}"
+                                     Opacity="0.6"
+                                     FontSize="12"
+                                     Margin="0,4,0,0"
+                                     IsVisible="{Binding InvitedByEmail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
 
-                        <!-- Can manage (always) -->
-                        <TextBlock Text="{Binding CanManage, Converter={StaticResource CanManageToRankConverter}}"
-                                   Opacity="0.6"
-                                   FontSize="12"/>
+                          <!-- Can manage (always) -->
+                          <TextBlock Text="{Binding CanManage, Converter={StaticResource CanManageToRankConverter}}"
+                                     Opacity="0.6"
+                                     FontSize="12"/>
 
-                      </StackPanel>
+                        </StackPanel>
 
-                    </DockPanel>
-                  </Border>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-
-            </ListBox>
-
-          </StackPanel>
+                      </DockPanel>
+                    </Border>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+              
+              <!-- ✅ paging loading bar as overlay (no extra layout space) -->
+              <ProgressBar Height="4"
+                           VerticalAlignment="Bottom"
+                           Margin="0"
+                           IsIndeterminate="True"
+                           IsVisible="{Binding PlaylistInvites.IsLoadingMore}"/>
+            </Grid>
+          </Grid>
         </Border>
       </Grid>
     </Border>
@@ -1052,7 +1081,8 @@
                 Background="{StaticResource BrushSurface}"
                 CornerRadius="18,18,0,0"
                 Padding="0"
-                MinHeight="520">
+                MinHeight="520"
+                MaxHeight="520">
 
           <Border.Transitions>
             <Transitions>
@@ -1061,121 +1091,132 @@
           </Border.Transitions>
 
           <!-- Content binds to PlaylistDetails.Search -->
-          <StackPanel IsVisible="{Binding PlaylistDetails, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <Grid IsVisible="{Binding PlaylistDetails, Converter={x:Static ObjectConverters.IsNotNull}}"
+                RowDefinitions="Auto,Auto,Auto,Auto,*"
+                Margin="0">
 
-            <!-- Header -->
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="15">
-              <TextBlock Grid.Column="0"
-                         Text="Search tracks"
-                         FontSize="18"
-                         FontWeight="SemiBold"
-                         VerticalAlignment="Center"/>
+              <!-- Header -->
+              <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="15">
+                  <TextBlock Grid.Column="0"
+                             Text="Search tracks"
+                             FontSize="18"
+                             FontWeight="SemiBold"
+                             VerticalAlignment="Center"/>
 
-              <!-- Close (FontAwesome, no border) -->
-              <Button Grid.Column="1"
-                      Classes="IconGhost"
-                      Background="Transparent"
-                      Command="{Binding PlaylistDetails.Search.CloseCommand}"
-                      ToolTip.Tip="Close">
-                <TextBlock FontFamily="{StaticResource FaSolid}"
-                           Text="&#xF00D;"
-                           FontSize="18"
-                           Foreground="{StaticResource BrushGold}"
-                           HorizontalAlignment="Center"
-                           VerticalAlignment="Center"/>
-              </Button>
-            </Grid>
+                  <Button Grid.Column="1"
+                          Classes="IconGhost"
+                          Background="Transparent"
+                          Command="{Binding PlaylistDetails.Search.CloseCommand}"
+                          ToolTip.Tip="Close">
+                      <TextBlock FontFamily="{StaticResource FaSolid}"
+                                 Text="&#xF00D;"
+                                 FontSize="18"
+                                 Foreground="{StaticResource BrushGold}"
+                                 HorizontalAlignment="Center"
+                                 VerticalAlignment="Center"/>
+                  </Button>
+              </Grid>
 
-            <!-- Search row -->
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="15">
-              <TextBox Grid.Column="0"
-                       Text="{Binding PlaylistDetails.Search.Query}"
-                       Watermark="Search in library"
-                       KeyDown="OnTrackSearchQueryKeyDown"/>
+              <!-- Search row -->
+              <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="15">
+                  <TextBox Grid.Column="0"
+                           Text="{Binding PlaylistDetails.Search.Query}"
+                           Watermark="Search in library"
+                           KeyDown="OnTrackSearchQueryKeyDown"/>
 
-              <!-- Search (FontAwesome icon) -->
-              <Button Grid.Column="1"
-                      Classes="IconGhost"
-                      Background="Transparent"
-                      Command="{Binding PlaylistDetails.Search.SearchCommand}"
-                      ToolTip.Tip="Search">
-                <TextBlock FontFamily="{StaticResource FaSolid}"
-                           Text="&#xF002;"
-                           FontSize="18"
-                           Foreground="{StaticResource BrushGold}"
-                           HorizontalAlignment="Center"
-                           VerticalAlignment="Center"/>
-              </Button>
-            </Grid>
+                  <Button Grid.Column="1"
+                          Classes="IconGhost"
+                          Background="Transparent"
+                          Command="{Binding PlaylistDetails.Search.SearchCommand}"
+                          ToolTip.Tip="Search">
+                      <TextBlock FontFamily="{StaticResource FaSolid}"
+                                 Text="&#xF002;"
+                                 FontSize="18"
+                                 Foreground="{StaticResource BrushGold}"
+                                 HorizontalAlignment="Center"
+                                 VerticalAlignment="Center"/>
+                  </Button>
+              </Grid>
 
-            <ProgressBar IsVisible="{Binding PlaylistDetails.Search.IsBusy}"
-                         IsIndeterminate="True" Height="4"/>
+              <!-- Top loading bar (initial search) -->
+              <ProgressBar Grid.Row="2"
+                           IsVisible="{Binding PlaylistDetails.Search.IsBusy}"
+                           IsIndeterminate="True"
+                           Height="4"/>
 
-            <TextBlock Text="{Binding PlaylistDetails.Search.Error}"
-                       Foreground="Red"
-                       IsVisible="{Binding PlaylistDetails.Search.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+              <TextBlock Grid.Row="3"
+                         Text="{Binding PlaylistDetails.Search.Error}"
+                         Foreground="Red"
+                         Margin="15,8,15,0"
+                         IsVisible="{Binding PlaylistDetails.Search.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
 
-            <ListBox x:Name="AddTrackToPlaylistList" 
-                     ItemsSource="{Binding PlaylistDetails.Search.Results}"
-                     Height="420"
-                     Background="{StaticResource BrushSurface}">
+              <!-- List + bottom paging overlay -->
+              <Grid Grid.Row="4">
+                  <ListBox x:Name="AddTrackToPlaylistList"
+                           ItemsSource="{Binding PlaylistDetails.Search.Results}"
+                           Background="{StaticResource BrushSurface}"
+                           Padding="0"
+                           ScrollViewer.VerticalScrollBarVisibility="Auto"
+                           ScrollViewer.HorizontalScrollBarVisibility="Disabled">
 
-              <ListBox.ItemTemplate>
-                <DataTemplate>
-                  <Border Padding="10"
-                          Margin="0,6"
-                          CornerRadius="12"
-                          Background="#10101010">
-                    <DockPanel>
+                      <ListBox.ItemTemplate>
+                          <DataTemplate>
+                              <Border Padding="10"
+                                      Margin="0"
+                                      CornerRadius="12"
+                                      Background="#10101010">
+                                  <DockPanel>
 
-                      <!-- Add/Remove button (right) -->
-                      <Button DockPanel.Dock="Right"
-                              Classes="IconCircle"
-                              Background="Transparent"
-                              Command="{Binding $parent[ListBox].DataContext.PlaylistDetails.ToggleTrackInPlaylistCommand}"
-                              CommandParameter="{Binding}"
-                              ToolTip.Tip="Add/Remove">
+                                      <!-- Add/Remove button (right) -->
+                                      <Button DockPanel.Dock="Right"
+                                              Classes="IconCircle"
+                                              Background="Transparent"
+                                              Command="{Binding $parent[ListBox].DataContext.PlaylistDetails.ToggleTrackInPlaylistCommand}"
+                                              CommandParameter="{Binding}"
+                                              ToolTip.Tip="Add/Remove">
 
-                        <!-- We compute “is in playlist” once (MultiBinding) and reuse it for icon + label -->
-                        <Button.Tag>
-                          <MultiBinding Converter="{StaticResource TrackInCurrentPlaylistConverter}">
-                            <Binding Path="Id"/>
-                            <Binding Path="$parent[ListBox].DataContext.PlaylistDetails"/>
-                            <!-- This value changes when you add/remove, forcing re-evaluation -->
-                            <Binding Path="$parent[ListBox].DataContext.PlaylistDetails.PlaylistTracksVersion"/>
-                          </MultiBinding>
-                        </Button.Tag>
+                                          <Button.Tag>
+                                              <MultiBinding Converter="{StaticResource TrackInCurrentPlaylistConverter}">
+                                                  <Binding Path="Id"/>
+                                                  <Binding Path="$parent[ListBox].DataContext.PlaylistDetails"/>
+                                                  <Binding Path="$parent[ListBox].DataContext.PlaylistDetails.PlaylistTracksVersion"/>
+                                              </MultiBinding>
+                                          </Button.Tag>
 
-                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                          <TextBlock FontFamily="{StaticResource FaLight}"
-                                     FontSize="20"
-                                     Foreground="{StaticResource BrushGold}"
-                                     Text="{Binding Tag, RelativeSource={RelativeSource AncestorType=Button},
-                                                    Converter={StaticResource BoolToAddRemoveIconConverter}}"/>
-                          <!--
-                          <TextBlock FontWeight="SemiBold"
-                                     VerticalAlignment="Center"
-                                     Text="{Binding Tag, RelativeSource={RelativeSource AncestorType=Button},
-                                                    Converter={StaticResource BoolToAddRemoveLabelConverter}}"/>
-                          -->
-                        </StackPanel>
+                                          <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                              <TextBlock FontFamily="{StaticResource FaLight}"
+                                                         FontSize="20"
+                                                         Foreground="{StaticResource BrushGold}"
+                                                         Text="{Binding Tag, RelativeSource={RelativeSource AncestorType=Button},
+                                                                      Converter={StaticResource BoolToAddRemoveIconConverter}}"/>
+                                          </StackPanel>
+                                      </Button>
 
-                      </Button>
+                                      <!-- Track info -->
+                                      <StackPanel>
+                                          <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
+                                          <TextBlock Text="{Binding Artist}" Opacity="0.7"/>
+                                          <TextBlock Text="{Binding Album}" Opacity="0.6" FontSize="12"/>
+                                      </StackPanel>
 
-                      <!-- Track info -->
-                      <StackPanel>
-                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
-                        <TextBlock Text="{Binding Artist}" Opacity="0.7"/>
-                        <TextBlock Text="{Binding Album}" Opacity="0.6" FontSize="12"/>
-                      </StackPanel>
+                                  </DockPanel>
+                              </Border>
+                          </DataTemplate>
+                      </ListBox.ItemTemplate>
+                  </ListBox>
 
-                    </DockPanel>
+                  <!-- ✅ Bottom paging overlay -->
+                  <Border VerticalAlignment="Bottom"
+                          Height="4"
+                          Margin="15,0,15,15"
+                          Background="Transparent"
+                          IsHitTestVisible="False"
+                          IsVisible="{Binding PlaylistDetails.Search.IsLoadingMore}">
+                      <ProgressBar IsIndeterminate="True"/>
                   </Border>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
+              </Grid>
+          </Grid>
 
-          </StackPanel>
 
         </Border>
       </Grid>
@@ -1210,7 +1251,8 @@
                 Background="{StaticResource BrushSurface}"
                 CornerRadius="18,18,0,0"
                 Padding="0"
-                MinHeight="520">
+                MinHeight="420"
+                MaxHeight="420">
 
           <Border.Transitions>
             <Transitions>
@@ -1219,199 +1261,204 @@
           </Border.Transitions>
 
           <!-- Content binds to PlaylistDetails.Members -->
-          <StackPanel IsVisible="{Binding PlaylistDetails, Converter={x:Static ObjectConverters.IsNotNull}}"
-                      Spacing="10">
+          <Grid IsVisible="{Binding PlaylistDetails, Converter={x:Static ObjectConverters.IsNotNull}}"
+                RowDefinitions="Auto,*"
+                Margin="0">
 
-            <!-- ===== Members sheet header + add member ===== -->
-            <StackPanel Spacing="10">
+              <!-- ===== Members sheet header + add member ===== -->
+              <StackPanel Grid.Row="0" Spacing="10">
 
-              <!-- Header -->
-              <Grid ColumnDefinitions="*,Auto" Margin="15">
-                <TextBlock Grid.Column="0"
-                           Text="Playlist members"
-                           FontSize="18"
-                           VerticalAlignment="Center"
-                           FontWeight="SemiBold"/>
+                  <!-- Header -->
+                  <Grid ColumnDefinitions="*,Auto" Margin="15">
+                      <TextBlock Grid.Column="0"
+                                 Text="Playlist members"
+                                 FontSize="18"
+                                 VerticalAlignment="Center"
+                                 FontWeight="SemiBold"/>
 
-                <!-- Close (FontAwesome, no border) -->
-                <Button Grid.Column="1"
-                        Classes="IconGhost"
-                        Background="Transparent"
-                        Command="{Binding PlaylistDetails.Members.CloseCommand}"
-                        ToolTip.Tip="Close">
-                  <TextBlock FontFamily="{StaticResource FaSolid}"
-                             Text="&#xF00D;"  
-                             FontSize="18"
-                             Foreground="{StaticResource BrushGold}"
-                             HorizontalAlignment="Center"
-                             VerticalAlignment="Center"/>
-                </Button>
-              </Grid>
-
-              <!-- Busy / Error -->
-              <ProgressBar IsVisible="{Binding PlaylistDetails.Members.IsBusy}"
-                           IsIndeterminate="True"
-                           Height="4"/>
-
-              <TextBlock Text="{Binding PlaylistDetails.Members.Error}"
-                         Foreground="Red"
-                         IsVisible="{Binding PlaylistDetails.Members.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-
-              <!-- Add member row -->
-              <Grid ColumnDefinitions="*,Auto,Auto"
-                    ColumnSpacing="10"
-                    Margin="15,0,15,0"
-                    IsEnabled="{Binding PlaylistDetails.Members.CanEdit}">
-
-                <!-- Email -->
-                <TextBox Grid.Column="0"
-                         Text="{Binding PlaylistDetails.Members.EmailText}"
-                         Watermark="Add user by email"
-                         VerticalContentAlignment="Center"/>
-
-                <!-- Permission toggle (Viewer/Manager) -->
-                <ToggleButton Grid.Column="1"
-                              Classes="PillToggle Small"
-                              IsChecked="{Binding PlaylistDetails.Members.NewMemberCanManage}"
-                              Content="{Binding PlaylistDetails.Members.NewMemberCanManage,
-                                                Converter={StaticResource CanManageToNewMemberLabelConverter}}"
-                              VerticalAlignment="Center"
-                              HorizontalAlignment="Center"/>
-
-                <!-- Invite button (FontAwesome icon) -->
-                <Button Grid.Column="2"
-                        Classes="IconGhost"
-                        Background="Transparent"
-                        Command="{Binding PlaylistDetails.Members.InviteCommand}"
-                        ToolTip.Tip="Invite">
-                  <TextBlock FontFamily="{StaticResource FaLight}"
-                             Text="&#xF1D8;"  
-                             FontSize="24"
-                             Foreground="{StaticResource BrushGold}"
-                             HorizontalAlignment="Center"
-                             VerticalAlignment="Center"/>
-                </Button>
-              </Grid>
-            </StackPanel>
-
-            <!-- Members list -->
-            <ListBox x:Name="PlaylistMembersList"
-                     ItemsSource="{Binding PlaylistDetails.Members.Items}"
-                     Height="380"
-                     Background="{StaticResource BrushSurface}">
-
-              <ListBox.ItemTemplate>
-                <DataTemplate>
-                  <Border Padding="0"
-                          Margin="0"
-                          CornerRadius="0"
-                          Background="#10101010">
-
-                    <DockPanel Margin="10">
-
-                      <!-- RIGHT SIDE: badge + flyout menu -->
-                      <StackPanel DockPanel.Dock="Right"
-                                  Orientation="Horizontal"
-                                  Spacing="10"
-                                  VerticalAlignment="Center">
-
-                        <!-- Permission badge -->
-                        <Border CornerRadius="10"
-                                Padding="10,4"
-                                VerticalAlignment="Center">
-                          <Border.Background>
-                            <MultiBinding Converter="{StaticResource MemberRoleBadgeBrushConverter}">
-                              <Binding Path="IsOwner"/>
-                              <Binding Path="CanManage"/>
-                            </MultiBinding>
-                          </Border.Background>
-                          
-                          <TextBlock FontSize="12" Opacity="0.9" VerticalAlignment="Center">
-                            <TextBlock.Text>
-                              <MultiBinding Converter="{StaticResource MemberRoleBadgeConverter}">
-                                <Binding Path="IsOwner"/>
-                                <Binding Path="CanManage"/>
-                              </MultiBinding>
-                            </TextBlock.Text>
-                          </TextBlock>
-
-                        </Border>
-
-                        <!-- Flyout trigger -->
-                        <Button Classes="IconGhost"
-                                Background="Transparent"
-                                ToolTip.Tip="Actions"
-                                VerticalAlignment="Center">
-
+                      <Button Grid.Column="1"
+                              Classes="IconGhost"
+                              Background="Transparent"
+                              Command="{Binding PlaylistDetails.Members.CloseCommand}"
+                              ToolTip.Tip="Close">
                           <TextBlock FontFamily="{StaticResource FaSolid}"
-                                     Text="&#xF142;"  
+                                     Text="&#xF00D;"
                                      FontSize="18"
                                      Foreground="{StaticResource BrushGold}"
                                      HorizontalAlignment="Center"
                                      VerticalAlignment="Center"/>
+                      </Button>
+                  </Grid>
 
-                          <Button.Flyout>
-                            <MenuFlyout Placement="Left">
+                  <!-- Busy / Error -->
+                  <ProgressBar IsVisible="{Binding PlaylistDetails.Members.IsBusy}"
+                               IsIndeterminate="True"
+                               Height="4"/>
 
-                              <!-- Toggle permission (Make Manager / Make Viewer) -->
-                              <MenuItem IsEnabled="{Binding CanBePermissionEdited}"
-                                        Command="{Binding $parent[ListBox].DataContext.PlaylistDetails.Members.ToggleCanManageCommand}"
-                                        CommandParameter="{Binding}">
-                                <MenuItem.Header>
-                                  <StackPanel Orientation="Horizontal" Spacing="10">
-                                    <TextBlock FontFamily="{StaticResource FaLight}"
-                                               Text="&#xF505;"   
-                                               FontSize="16"
-                                               Foreground="{StaticResource BrushGold}"/>
-                                    <TextBlock Text="{Binding CanManage, Converter={StaticResource CanManageToNewMemberLabelConverter}}"
-                                               FontSize="14"/>
-                                  </StackPanel>
-                                </MenuItem.Header>
-                              </MenuItem>
+                  <TextBlock Text="{Binding PlaylistDetails.Members.Error}"
+                             Foreground="Red"
+                             Margin="15,0,15,0"
+                             IsVisible="{Binding PlaylistDetails.Members.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
 
-                              <Separator/>
+                  <!-- Add member row -->
+                  <Grid ColumnDefinitions="*,Auto,Auto"
+                        ColumnSpacing="10"
+                        Margin="15,0,15,0"
+                        IsEnabled="{Binding PlaylistDetails.Members.CanEdit}">
 
-                              <!-- Remove member (trash icon) -->
-                              <MenuItem IsEnabled="{Binding CanBeRemoved}"
-                                        Command="{Binding $parent[ListBox].DataContext.PlaylistDetails.Members.RemoveCommand}"
-                                        CommandParameter="{Binding}">
-                                <MenuItem.Header>
-                                  <StackPanel Orientation="Horizontal" Spacing="10">
-                                    <TextBlock FontFamily="{StaticResource FaSolid}"
-                                               Text="&#xF1F8;" 
-                                               FontSize="16"
-                                               Foreground="{StaticResource BrushGold}"/>
-                                    <TextBlock Text="Remove"
-                                               FontSize="14"/>
-                                  </StackPanel>
-                                </MenuItem.Header>
-                              </MenuItem>
+                      <TextBox Grid.Column="0"
+                               Text="{Binding PlaylistDetails.Members.EmailText}"
+                               Watermark="Add user by email"
+                               VerticalContentAlignment="Center"/>
 
-                            </MenuFlyout>
-                          </Button.Flyout>
-                        </Button>
+                      <ToggleButton Grid.Column="1"
+                                    Classes="PillToggle Small"
+                                    IsChecked="{Binding PlaylistDetails.Members.NewMemberCanManage}"
+                                    Content="{Binding PlaylistDetails.Members.NewMemberCanManage,
+                                                      Converter={StaticResource CanManageToNewMemberLabelConverter}}"
+                                    VerticalAlignment="Center"
+                                    HorizontalAlignment="Center"/>
 
-                      </StackPanel>
+                      <Button Grid.Column="2"
+                              Classes="IconGhost"
+                              Background="Transparent"
+                              Command="{Binding PlaylistDetails.Members.InviteCommand}"
+                              ToolTip.Tip="Invite">
+                          <TextBlock FontFamily="{StaticResource FaLight}"
+                                     Text="&#xF1D8;"
+                                     FontSize="24"
+                                     Foreground="{StaticResource BrushGold}"
+                                     HorizontalAlignment="Center"
+                                     VerticalAlignment="Center"/>
+                      </Button>
+                  </Grid>
+              </StackPanel>
 
-                      <!-- LEFT SIDE: member info -->
-                      <StackPanel VerticalAlignment="Center">
+              <!-- Members list + bottom paging overlay -->
+              <Grid Grid.Row="1">
+                  <ListBox x:Name="PlaylistMembersList"
+                           ItemsSource="{Binding PlaylistDetails.Members.Items}"
+                           Background="{StaticResource BrushSurface}"
+                           Padding="0"
+                           ScrollViewer.VerticalScrollBarVisibility="Auto"
+                           ScrollViewer.HorizontalScrollBarVisibility="Disabled">
 
-                        <TextBlock Text="{Binding Name, StringFormat=Name: {0}}"
-                                   FontWeight="SemiBold"/>
+                      <ListBox.ItemTemplate>
+                          <DataTemplate>
+                              <Border Padding="0"
+                                      Margin="0"
+                                      CornerRadius="0"
+                                      Background="#10101010">
 
-                        <TextBlock Text="{Binding Email, StringFormat=Email: {0}}"
-                                   FontWeight="SemiBold"/>
+                                  <DockPanel Margin="10">
 
-                      </StackPanel>
+                                      <!-- RIGHT SIDE: badge + flyout menu -->
+                                      <StackPanel DockPanel.Dock="Right"
+                                                  Orientation="Horizontal"
+                                                  Spacing="10"
+                                                  VerticalAlignment="Center">
 
-                    </DockPanel>
+                                          <!-- Permission badge -->
+                                          <Border CornerRadius="10"
+                                                  Padding="10,4"
+                                                  VerticalAlignment="Center">
+                                              <Border.Background>
+                                                  <MultiBinding Converter="{StaticResource MemberRoleBadgeBrushConverter}">
+                                                      <Binding Path="IsOwner"/>
+                                                      <Binding Path="CanManage"/>
+                                                  </MultiBinding>
+                                              </Border.Background>
+
+                                              <TextBlock FontSize="12" Opacity="0.9" VerticalAlignment="Center">
+                                                  <TextBlock.Text>
+                                                      <MultiBinding Converter="{StaticResource MemberRoleBadgeConverter}">
+                                                          <Binding Path="IsOwner"/>
+                                                          <Binding Path="CanManage"/>
+                                                      </MultiBinding>
+                                                  </TextBlock.Text>
+                                              </TextBlock>
+                                          </Border>
+
+                                          <!-- Flyout trigger -->
+                                          <Button Classes="IconGhost"
+                                                  Background="Transparent"
+                                                  ToolTip.Tip="Actions"
+                                                  VerticalAlignment="Center">
+
+                                              <TextBlock FontFamily="{StaticResource FaSolid}"
+                                                         Text="&#xF142;"
+                                                         FontSize="18"
+                                                         Foreground="{StaticResource BrushGold}"
+                                                         HorizontalAlignment="Center"
+                                                         VerticalAlignment="Center"/>
+
+                                              <Button.Flyout>
+                                                  <MenuFlyout Placement="Left">
+
+                                                      <MenuItem IsEnabled="{Binding CanBePermissionEdited}"
+                                                                Command="{Binding $parent[ListBox].DataContext.PlaylistDetails.Members.ToggleCanManageCommand}"
+                                                                CommandParameter="{Binding}">
+                                                          <MenuItem.Header>
+                                                              <StackPanel Orientation="Horizontal" Spacing="10">
+                                                                  <TextBlock FontFamily="{StaticResource FaLight}"
+                                                                             Text="&#xF505;"
+                                                                             FontSize="16"
+                                                                             Foreground="{StaticResource BrushGold}"/>
+                                                                  <TextBlock Text="{Binding CanManage, Converter={StaticResource CanManageToNewMemberLabelConverter}}"
+                                                                             FontSize="14"/>
+                                                              </StackPanel>
+                                                          </MenuItem.Header>
+                                                      </MenuItem>
+
+                                                      <Separator/>
+
+                                                      <MenuItem IsEnabled="{Binding CanBeRemoved}"
+                                                                Command="{Binding $parent[ListBox].DataContext.PlaylistDetails.Members.RemoveCommand}"
+                                                                CommandParameter="{Binding}">
+                                                          <MenuItem.Header>
+                                                              <StackPanel Orientation="Horizontal" Spacing="10">
+                                                                  <TextBlock FontFamily="{StaticResource FaSolid}"
+                                                                             Text="&#xF1F8;"
+                                                                             FontSize="16"
+                                                                             Foreground="{StaticResource BrushGold}"/>
+                                                                  <TextBlock Text="Remove"
+                                                                             FontSize="14"/>
+                                                              </StackPanel>
+                                                          </MenuItem.Header>
+                                                      </MenuItem>
+
+                                                  </MenuFlyout>
+                                              </Button.Flyout>
+                                          </Button>
+
+                                      </StackPanel>
+
+                                      <!-- LEFT SIDE: member info -->
+                                      <StackPanel VerticalAlignment="Center">
+                                          <TextBlock Text="{Binding Name, StringFormat=Name: {0}}"
+                                                     FontWeight="SemiBold"/>
+                                          <TextBlock Text="{Binding Email, StringFormat=Email: {0}}"
+                                                     FontWeight="SemiBold"/>
+                                      </StackPanel>
+
+                                  </DockPanel>
+                              </Border>
+                          </DataTemplate>
+                      </ListBox.ItemTemplate>
+                  </ListBox>
+
+                  <!-- ✅ Bottom paging overlay -->
+                  <Border VerticalAlignment="Bottom"
+                          Height="4"
+                          Margin="15,0,15,15"
+                          Background="Transparent"
+                          IsHitTestVisible="False"
+                          IsVisible="{Binding PlaylistDetails.Members.IsLoadingMore}">
+                      <ProgressBar IsIndeterminate="True"/>
                   </Border>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
+              </Grid>
+          </Grid>
 
-
-          </StackPanel>
         </Border>
       </Grid>
     </Border>

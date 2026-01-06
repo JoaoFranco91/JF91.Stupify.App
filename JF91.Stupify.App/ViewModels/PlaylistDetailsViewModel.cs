@@ -52,12 +52,15 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
     [ObservableProperty] private bool _canManage;
     [ObservableProperty] private bool _isPublic;
     [ObservableProperty] private bool _isLoading;
+    [ObservableProperty] private bool _isTracksLoadingMore;
     [ObservableProperty] private string? _error;
     [ObservableProperty] private string? _searchQuery;
     [ObservableProperty] private PlaylistDetailsDto? _playlist;
 
     public Action? RequestClose { get; set; }
     public ObservableCollection<TrackRowViewModel> Tracks { get; } = new();
+    public ObservableCollection<TrackRowViewModel> FilteredTracksView { get; } = new(); // ✅ UI binds here
+    
     public bool CanEdit => CanManage;
     // public string PermissionBadge => CanEdit ? "Manager" : "Read-only";
     // public double PermissionBadgeOpacity => CanEdit ? 1.0 : 0.8;
@@ -86,6 +89,12 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
     public string PublicToggleMenuText => IsPublic ? "Make private" : "Make public";
     
     public int PlaylistTracksVersion => Tracks.Count; // simple “version”
+    
+    // tracks paging state
+    private int _tracksPage = 1;
+    private const int _tracksPageSize = 10;
+    private bool _tracksHasMore = true;
+    private CancellationTokenSource? _tracksLoadCts;
 
     public PlaylistDetailsViewModel(
         AuthSession session,
@@ -162,62 +171,170 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
         Error = null;
         IsLoading = true;
 
+        _tracksLoadCts?.Cancel();
+        _tracksLoadCts = new CancellationTokenSource();
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _tracksLoadCts.Token);
+
         try
         {
             foreach (var old in Tracks)
                 old.Dispose();
-            
+
             Tracks.Clear();
+            FilteredTracksView.Clear();
             SearchQuery = "";
 
-            var pl = await _playlists.GetByIdAsync(playlistId, ct);
+            // reset paging
+            _tracksPage = 1;
+            _tracksHasMore = true;
+            IsTracksLoadingMore = false;
+
+            // 1st request: playlist details
+            var pl = await _playlists.GetByIdAsync(playlistId, linked.Token);
             if (!pl.Success || pl.Data is null)
             {
                 Error = pl.Message;
                 Playlist = null;
-                OnPropertyChanged(nameof(FilteredTracks));
                 return;
             }
 
             Playlist = pl.Data;
-            
+
             var thisMember = Playlist.Members.FirstOrDefault(
                 x => x.Email == _session.CurrentUser.Email
             );
-            
+
             IsPublic = Playlist.IsPublic;
             CanManage = thisMember?.CanManage ?? false;
 
-            // fetch track details (sequential for now; optimize later)
-            foreach (var id in pl.Data.TrackIds)
+            // 2nd request: tracks page 1
+            var tracksResp = await _playlists.TracksAsync(
+                BuildTracksListRequest(page: 1),
+                linked.Token
+            );
+
+            if (!tracksResp.Success || tracksResp.Data is null)
             {
-                var tr = await _tracks.GetByIdAsync(id, ct);
-                if (tr.Success && tr.Data is not null)
-                {
-                    var row = new TrackRowViewModel(
-                        tr.Data, 
-                        _favorites, 
-                        _player, 
-                        _queue, 
-                        _playlistTrackMembership,
-                        _favoritesBus);
-                    Tracks.Add(row);
-                    _ = row.LoadFavoriteAsync(ct);
-                }
+                Error = tracksResp.Message;
+                _tracksHasMore = false;
+                RebuildFilteredTracksView();
+                return;
             }
 
-            OnPropertyChanged(nameof(FilteredTracks));
+            foreach (var track in tracksResp.Data)
+            {
+                var row = new TrackRowViewModel(
+                    track,
+                    _favorites,
+                    _player,
+                    _queue,
+                    _playlistTrackMembership,
+                    _favoritesBus
+                );
+
+                Tracks.Add(row);
+                _ = row.LoadFavoriteAsync(linked.Token);
+            }
+
+            _tracksPage = 1;
+            _tracksHasMore = tracksResp.Data.Count >= _tracksPageSize;
+
+            RebuildFilteredTracksView();
+        }
+        catch (OperationCanceledException)
+        {
+            // ignore
         }
         catch (Exception ex)
         {
             Error = ex.Message;
-            OnPropertyChanged(nameof(FilteredTracks));
+            RebuildFilteredTracksView();
         }
         finally
         {
             IsLoading = false;
         }
     }
+
+    public async Task LoadMoreTracksAsync(CancellationToken ct = default)
+    {
+        if (Playlist is null) return;
+        if (IsLoading) return;
+        if (IsTracksLoadingMore) return;
+        if (!_tracksHasMore) return;
+
+        Error = null;
+        IsTracksLoadingMore = true;
+
+        _tracksLoadCts?.Cancel();
+        _tracksLoadCts = new CancellationTokenSource();
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _tracksLoadCts.Token);
+
+        try
+        {
+            var nextPage = _tracksPage + 1;
+
+            var resp = await _playlists.TracksAsync(
+                BuildTracksListRequest(page: nextPage),
+                linked.Token
+            );
+
+            if (!resp.Success || resp.Data is null)
+            {
+                Error = resp.Message;
+                return;
+            }
+
+            if (resp.Data.Count == 0)
+            {
+                _tracksHasMore = false;
+                return;
+            }
+
+            foreach (var track in resp.Data)
+            {
+                // defensive: avoid duplicates if backend returns overlaps
+                if (Tracks.Any(x => x.Track.Id == track.Id))
+                    continue;
+
+                var row = new TrackRowViewModel(
+                    track,
+                    _favorites,
+                    _player,
+                    _queue,
+                    _playlistTrackMembership,
+                    _favoritesBus
+                );
+
+                Tracks.Add(row);
+                _ = row.LoadFavoriteAsync(linked.Token);
+            }
+
+            _tracksPage = nextPage;
+            _tracksHasMore = resp.Data.Count >= _tracksPageSize;
+
+            RebuildFilteredTracksView();
+        }
+        catch (OperationCanceledException)
+        {
+            // ignore
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+        finally
+        {
+            IsTracksLoadingMore = false;
+        }
+    }
+    
+    private PlaylistTracksListRequestDto BuildTracksListRequest(int page) => new()
+    {
+        PlaylistId = Playlist?.Id ?? 0,
+        Page = page,
+        PageSize = _tracksPageSize
+    };
 
     [RelayCommand]
     private async Task PlayAllAsync(CancellationToken ct = default)
@@ -255,7 +372,7 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
         if (idx < 0) return;
 
         Tracks.RemoveAt(idx);
-        OnPropertyChanged(nameof(FilteredTracks));
+        RebuildFilteredTracksView();
 
         try
         {
@@ -263,7 +380,7 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
             if (!resp.Success)
             {
                 Tracks.Insert(idx, row);
-                OnPropertyChanged(nameof(FilteredTracks));
+                RebuildFilteredTracksView();
                 Error = resp.Message;
                 return;
             }
@@ -276,7 +393,7 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
         catch (Exception ex)
         {
             Tracks.Insert(idx, row);
-            OnPropertyChanged(nameof(FilteredTracks));
+            RebuildFilteredTracksView();
             Error = ex.Message;
         }
     }
@@ -290,7 +407,7 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
         if (i <= 0) return;
 
         Tracks.Move(i, i - 1);
-        OnPropertyChanged(nameof(FilteredTracks));
+        RebuildFilteredTracksView();
         await SaveOrderAsync(ct);
     }
 
@@ -303,7 +420,7 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
         if (i < 0 || i >= Tracks.Count - 1) return;
 
         Tracks.Move(i, i + 1);
-        OnPropertyChanged(nameof(FilteredTracks));
+        RebuildFilteredTracksView();
         await SaveOrderAsync(ct);
     }
     
@@ -381,7 +498,7 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
             _favoritesBus);
 
         Tracks.Add(optimisticRow);
-        OnPropertyChanged(nameof(FilteredTracks));
+        RebuildFilteredTracksView();
         _ = optimisticRow.LoadFavoriteAsync(ct);
 
         try
@@ -391,7 +508,7 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
             {
                 Tracks.Remove(optimisticRow);
                 optimisticRow.Dispose();
-                OnPropertyChanged(nameof(FilteredTracks));
+                RebuildFilteredTracksView();
                 Error = resp.Message;
                 return;
             }
@@ -406,7 +523,7 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
         {
             Tracks.Remove(optimisticRow);
             optimisticRow.Dispose();
-            OnPropertyChanged(nameof(FilteredTracks));
+            RebuildFilteredTracksView();
             Error = ex.Message;
         }
     }
@@ -433,7 +550,7 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
         if (idx < 0) return;
 
         Tracks.RemoveAt(idx);
-        OnPropertyChanged(nameof(FilteredTracks));
+        RebuildFilteredTracksView();
 
         try
         {
@@ -442,7 +559,7 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
             {
                 // rollback
                 Tracks.Insert(idx, row);
-                OnPropertyChanged(nameof(FilteredTracks));
+                RebuildFilteredTracksView();
                 Error = resp.Message;
                 return;
             }
@@ -463,7 +580,7 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
         {
             // rollback
             Tracks.Insert(idx, row);
-            OnPropertyChanged(nameof(FilteredTracks));
+            RebuildFilteredTracksView();
             Error = ex.Message;
         }
     }
@@ -487,7 +604,7 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
             await AddSelectedTrackAsync(track, ct);    // call your existing add logic/API
         }
 
-        OnPropertyChanged(nameof(FilteredTracks));   // safe
+        RebuildFilteredTracksView(); 
     }
     
     private TrackRowViewModel? FindRow(long trackId) => Tracks.FirstOrDefault(x => x.Track.Id == trackId);
@@ -534,7 +651,10 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
     [RelayCommand]
     private void Back() => RequestClose?.Invoke();
     
-    partial void OnSearchQueryChanged(string? value) => OnPropertyChanged(nameof(FilteredTracks));
+    partial void OnSearchQueryChanged(string? value)
+    {
+        RebuildFilteredTracksView();
+    }
     
     private void OnFavoriteChanged(long trackId, bool isFavorite)
     {
@@ -554,8 +674,33 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
         OnPropertyChanged(nameof(PublicToggleMenuText));
     }
     
+    private void RebuildFilteredTracksView()
+    {
+        FilteredTracksView.Clear();
+
+        var s = SearchQuery?.Trim();
+
+        IEnumerable<TrackRowViewModel> q = Tracks;
+
+        if (!string.IsNullOrWhiteSpace(s))
+        {
+            q = q.Where(r =>
+                (!string.IsNullOrWhiteSpace(r.Track.Title) &&
+                 r.Track.Title.Contains(s, StringComparison.OrdinalIgnoreCase)) ||
+                (!string.IsNullOrWhiteSpace(r.Track.Artist) &&
+                 r.Track.Artist.Contains(s, StringComparison.OrdinalIgnoreCase)));
+        }
+
+        foreach (var row in q)
+            FilteredTracksView.Add(row);
+    }
+    
     public override void Dispose()
     {
+        _tracksLoadCts?.Cancel();
+        _tracksLoadCts?.Dispose();
+        _tracksLoadCts = null;
+        
         _favoritesBus.FavoriteChanged -= OnFavoriteChanged;
 
         foreach (var r in Tracks)

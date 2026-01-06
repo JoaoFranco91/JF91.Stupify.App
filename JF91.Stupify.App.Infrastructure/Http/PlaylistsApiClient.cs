@@ -3,6 +3,7 @@ using System.Text.Json;
 using JF91.Stupify.App.Core.Abstractions.Playlist;
 using JF91.Stupify.App.Core.DTOs.Playlist;
 using JF91.Stupify.App.Core.DTOs.Playlist.Sharing;
+using JF91.Stupify.App.Core.DTOs.Track;
 using JF91.Stupify.App.Core.Models;
 
 namespace JF91.Stupify.App.Infrastructure.Http;
@@ -28,6 +29,9 @@ public sealed class PlaylistsApiClient : IPlaylistsApi
     public Task<ServiceResponse<bool>> ReorderAsync(int playlistId, List<int> orderedTrackIds, CancellationToken ct = default)
         => ApiClient.PostAsync<bool>(_http, $"api/playlists/reorder?playlistId={playlistId}",
             new ReorderPlaylistTracksRequestDto { OrderedTrackIds = orderedTrackIds }, ct);
+
+    public Task<ServiceResponse<IReadOnlyCollection<TrackDto>>> TracksAsync(PlaylistTracksListRequestDto request, CancellationToken ct)
+        => ApiClient.GetAsync<IReadOnlyCollection<TrackDto>>(_http, $"api/playlists/tracks?playlistId={request.PlaylistId}&page={request.Page}&pageSize={request.PageSize}", ct);
 
     public Task<ServiceResponse<IReadOnlyCollection<int>>> GetTrackIdsForPlaylists(TracksForPlaylistsRequestDto request, CancellationToken ct = default)
         => ApiClient.PostAsync<IReadOnlyCollection<int>>(_http, $"api/playlists/get-tracks-ids-for-playlists", request, ct);

@@ -48,7 +48,7 @@ public sealed partial class LibraryViewModel : ViewModelBase
     
     // paging state
     private int _page = 1;
-    private const int _pageSize = 10;
+    private const int _pageSize = 50;
     private bool _hasMore = true;
 
     public LibraryViewModel(

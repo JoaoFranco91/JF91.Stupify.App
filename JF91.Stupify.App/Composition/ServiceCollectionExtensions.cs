@@ -69,6 +69,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<TrackSearchOverlayViewModel>();
         services.AddTransient<PlaylistMembersOverlayViewModel>();
         services.AddTransient<PlaylistInvitesOverlayViewModel>();
+        services.AddTransient<ExitAppOverlayViewModel>();
         
         services.AddSingleton<IPlayerSheetActions, PlayerSheetActions>();
         services.AddSingleton<IPlaybackSettings, PlaybackSettings>();

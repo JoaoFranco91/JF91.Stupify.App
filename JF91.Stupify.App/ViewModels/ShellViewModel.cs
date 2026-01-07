@@ -58,6 +58,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigator
     private ProfileViewModel? _profile;
     private PlaylistDetailsViewModel? _playlistDetails;
     private TrackDetailsViewModel? _trackDetails;
+    private ExitAppOverlayViewModel _exitApp;
     
     //public PlaylistDetailsViewModel? PlaylistDetailsCurrent => _playlistDetails;
     
@@ -67,10 +68,9 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigator
     public PlaylistsViewModel Playlists => _playlists ??= _sp.GetRequiredService<PlaylistsViewModel>();
     public UpNextViewModel UpNext => _upNext ??= _sp.GetRequiredService<UpNextViewModel>();
     public ProfileViewModel Profile => _profile ??= _sp.GetRequiredService<ProfileViewModel>();
-    //public PlaylistDetailsViewModel PlaylistDetails => _playlistDetails ??= _sp.GetRequiredService<PlaylistDetailsViewModel>();
     public PlaylistDetailsViewModel? PlaylistDetails => _playlistDetails;
-    //public TrackDetailsViewModel TrackDetails => _trackDetails ??= _sp.GetRequiredService<TrackDetailsViewModel>();
     public TrackDetailsViewModel? TrackDetails => _trackDetails;
+    public ExitAppOverlayViewModel ExitApp => _exitApp;
     
     [ObservableProperty] private ShellTab _selectedTab = ShellTab.Playlists;
     
@@ -103,6 +103,11 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigator
     [ObservableProperty] private bool _isMembersSheetPresented;
     [ObservableProperty] private bool _isMembersSheetExpanded;
     [ObservableProperty] private double _membersSheetBackdropOpacity;
+    
+    // ===== Exit confirmation overlay state emitters =====
+    [ObservableProperty] private bool _isExitAppSheetPresented;
+    [ObservableProperty] private bool _isExitAppSheetExpanded;
+    [ObservableProperty] private double _exitAppSheetBackdropOpacity;
     
     // Player sheet state properties
     public PlayerViewModel PlayerSheet => _playerVm;
@@ -141,6 +146,11 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigator
         ? "translate(0,0)"
         : $"translate(0,{MembersSheetHiddenOffset})";
     
+    public double ExitAppSheetHiddenOffset => 220;
+    public string ExitAppSheetTransform => IsExitAppSheetExpanded
+        ? "translate(0,0)"
+        : $"translate(0,{ExitAppSheetHiddenOffset})";
+    
     // Track last "normal tab" so Details can go back
     private ShellTab _lastNonDetailsTab = ShellTab.Playlists;
     
@@ -178,7 +188,8 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigator
         NowPlayingViewModel nowPlaying,
         AddToPlaylistOverlayViewModel addToPlaylist,
         CreatePlaylistOverlayViewModel createPlaylist,
-        PlaylistInvitesOverlayViewModel playlistInvites
+        PlaylistInvitesOverlayViewModel playlistInvites,
+        ExitAppOverlayViewModel exitApp
     )
     {
         _sp = sp;
@@ -194,6 +205,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigator
         AddToPlaylist = addToPlaylist;
         CreatePlaylist = createPlaylist;
         PlaylistInvites = playlistInvites;
+        _exitApp = exitApp;
         
         _addToPlaylistHandler = (_, e) =>
         {
@@ -211,6 +223,14 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigator
         };
         
         AddToPlaylist.PropertyChanged += _addToPlaylistHandler;
+        
+        _exitApp.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(ExitAppOverlayViewModel.IsOpen)) return;
+
+            if (_exitApp.IsOpen) OpenExitAppSheetInternal();
+            else if (IsExitAppSheetPresented) CloseExitAppSheetInternal();
+        };
         
         // AddToPlaylist.PropertyChanged += (_, e) =>
         // {
@@ -308,6 +328,64 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigator
     
     [RelayCommand]
     private Task PlayerToggleAsync() => Player.TogglePauseAsync();
+    
+    [RelayCommand]
+    private void CloseExitAppSheet()
+    {
+        _exitApp.CloseCommand.Execute(null);
+        // animate out
+        if (IsExitAppSheetPresented) CloseExitAppSheetInternal();
+    }
+    
+    private void OpenExitAppSheetInternal()
+    {
+        IsExitAppSheetPresented = true;
+        IsExitAppSheetExpanded = false;
+        ExitAppSheetBackdropOpacity = 0;
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            IsExitAppSheetExpanded = true;
+            ExitAppSheetBackdropOpacity = 1;
+        }, DispatcherPriority.Background);
+    }
+
+    private void CloseExitAppSheetInternal()
+    {
+        IsExitAppSheetExpanded = false;
+        ExitAppSheetBackdropOpacity = 0;
+
+        _ = Dispatcher.UIThread.InvokeAsync(async () =>
+        {
+            await Task.Delay(180);
+            IsExitAppSheetPresented = false;
+        });
+    }
+    
+    public bool HandleSystemBack()
+    {
+        // 1) If exit prompt already open -> close it
+        if (IsExitAppSheetPresented)
+        {
+            CloseExitAppSheetCommand.Execute(null);
+            return true;
+        }
+
+        // 2) Close any open overlays/sheets (top-most priority first)
+        if (IsTrackSearchSheetPresented) { CloseTrackSearchSheetCommand.Execute(null); return true; }
+        if (IsMembersSheetPresented)     { CloseMembersSheetCommand.Execute(null); return true; }
+        if (IsInvitesSheetPresented)     { CloseInvitesSheetCommand.Execute(null); return true; }
+        if (IsAddToPlaylistSheetPresented){ CloseAddToPlaylistSheetCommand.Execute(null); return true; }
+        if (IsCreatePlaylistSheetPresented){ CloseCreatePlaylistSheetCommand.Execute(null); return true; }
+        if (IsPlayerSheetPresented)      { ClosePlayerSheetCommand.Execute(null); return true; }
+
+        // 3) Nothing open -> show exit prompt
+        _exitApp.Open();
+        return true;
+    }
+    
+    partial void OnIsExitAppSheetExpandedChanged(bool value)
+        => OnPropertyChanged(nameof(ExitAppSheetTransform));
     
     // convenience tab commands
     [RelayCommand] private void GoRecent() => SelectedTab = ShellTab.Recent;

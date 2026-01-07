@@ -1,4 +1,5 @@
-﻿using JF91.Stupify.App.Core.Abstractions.Platform;
+﻿using JF91.Stupify.App.Core.Abstractions.App;
+using JF91.Stupify.App.Core.Abstractions.Platform;
 using JF91.Stupify.App.Core.Abstractions.Playback;
 using JF91.Stupify.App.Core.Abstractions.Sharing;
 using JF91.Stupify.App.Desktop.Playback;
@@ -15,6 +16,8 @@ public static class DesktopServiceCollectionExtensions
         this IServiceCollection services
     )
     {
+        services.AddSingleton<IAppCloser, DesktopAppCloser>();
+        
         services.AddSingleton<IDeviceInfo, DesktopDeviceInfo>();
         services.AddSingleton<IAudioOutput, DesktopVlcAudioOutput>();
         

@@ -34,6 +34,8 @@ public partial class ShellView : UserControl
         AddTrackToPlaylistList.AddHandler(ScrollViewer.ScrollChangedEvent, OnTrackSearchSheetScrollChanged, RoutingStrategies.Bubble);
 
         PlaylistMembersList.AddHandler(ScrollViewer.ScrollChangedEvent, OnMembersSheetScrollChanged, RoutingStrategies.Bubble);
+        
+        this.AddHandler(KeyDownEvent, OnShellKeyDown, RoutingStrategies.Tunnel);
     }
     
     private void OnMiniSeekPressed(object? sender, PointerPressedEventArgs e)
@@ -263,6 +265,15 @@ public partial class ShellView : UserControl
             e.Handled = true;
         }
     }
+    
+    private void OnExitAppSheetBackdropPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (DataContext is ShellViewModel vm)
+        {
+            vm.CloseExitAppSheetCommand.Execute(null);
+            e.Handled = true;
+        }
+    }
 
     private void OnModalCardPressed(object? sender, PointerPressedEventArgs e)
     {
@@ -284,5 +295,17 @@ public partial class ShellView : UserControl
         var cmd = shell.PlaylistDetails?.Search?.SearchCommand;
         if (cmd?.CanExecute(null) == true)
             cmd.Execute(null);
+    }
+    
+    private void OnShellKeyDown(object? sender, KeyEventArgs e)
+    {
+        // Most common mapping on Android is Escape; some devices map BrowserBack
+        if (e.Key != Key.Escape && e.Key != Key.BrowserBack)
+            return;
+
+        e.Handled = true;
+
+        if (DataContext is ShellViewModel shell)
+            shell.HandleSystemBack();
     }
 }

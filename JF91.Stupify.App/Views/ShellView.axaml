@@ -1462,5 +1462,73 @@
         </Border>
       </Grid>
     </Border>
+    
+    <!-- ===== Exit App Confirmation Sheet ===== -->
+    <Border Grid.Row="0"
+            Grid.RowSpan="2"
+            IsVisible="{Binding IsExitAppSheetPresented}"
+            Opacity="{Binding ExitAppSheetBackdropOpacity}"
+            Background="#AA000000"
+            ZIndex="999"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch">
+
+      <Border.Transitions>
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.18"/>
+        </Transitions>
+      </Border.Transitions>
+
+      <Grid RowDefinitions="*,Auto">
+
+        <!-- tap backdrop to close -->
+        <Border Grid.Row="0"
+                Background="Transparent"
+                PointerPressed="OnExitAppSheetBackdropPressed"/>
+
+        <!-- sheet -->
+        <Border Grid.Row="1"
+                RenderTransform="{Binding ExitAppSheetTransform}"
+                Background="{StaticResource BrushSurface}"
+                CornerRadius="18,18,0,0"
+                Padding="18"
+                MinHeight="180">
+
+          <Border.Transitions>
+            <Transitions>
+              <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18"/>
+            </Transitions>
+          </Border.Transitions>
+
+          <StackPanel Spacing="14">
+            <TextBlock Text="Exit app?"
+                       FontSize="18"
+                       FontWeight="SemiBold"/>
+
+            <TextBlock Text="Do you want to close Stupify completely?"
+                       Opacity="0.8"/>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+              <Button Grid.Column="0"
+                      Classes="Pill"
+                      Command="{Binding ExitApp.CloseCommand}">
+                <TextBlock Text="No"/>
+              </Button>
+
+              <Button Grid.Column="1"
+                      Classes="Pill"
+                      Background="{StaticResource BrushGold}"
+                      Command="{Binding ExitApp.ConfirmExitCommand}">
+                <TextBlock Text="Yes"
+                           Foreground="{StaticResource BrushSurface}"
+                           FontWeight="SemiBold"/>
+              </Button>
+            </Grid>
+          </StackPanel>
+
+        </Border>
+      </Grid>
+    </Border>
+
   </Grid>
 </UserControl>

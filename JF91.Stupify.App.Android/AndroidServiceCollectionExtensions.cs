@@ -2,6 +2,7 @@
 using JF91.Stupify.App.Android.Helpers;
 using JF91.Stupify.App.Android.Playback;
 using JF91.Stupify.App.Android.Sharing;
+using JF91.Stupify.App.Core.Abstractions.App;
 using JF91.Stupify.App.Core.Abstractions.Auth;
 using JF91.Stupify.App.Core.Abstractions.Platform;
 using JF91.Stupify.App.Core.Abstractions.Playback;
@@ -18,12 +19,12 @@ public static class AndroidServiceCollectionExtensions
         Context context
     )
     {
+        services.AddSingleton<IAppCloser, AndroidAppCloser>();
         services.AddSingleton<ITokenStore>(_ => new AndroidTokenStore(context));
         services.AddSingleton<IPlaybackSettingsStore>(_ => new AndroidPlaybackSettingsStore(context));
         services.AddSingleton<IDeviceInfo>(_ => new AndroidDeviceInfo(context));
         services.AddSingleton<IAudioOutput>(_ => new AndroidMediaPlayerAudioOutput(context));
         services.AddSingleton<IShareService>(_ => new AndroidShareService(context));
-
 
         return services;
     }

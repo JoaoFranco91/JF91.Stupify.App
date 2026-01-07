@@ -7,7 +7,9 @@ using Avalonia;
 using Avalonia.Android;
 using JF91.Stupify.App.Composition;
 using JF91.Stupify.App.Core.Abstractions.Sharing;
+using JF91.Stupify.App.Core.Abstractions.Shell;
 using JF91.Stupify.App.Services;
+using JF91.Stupify.App.ViewModels;
 
 namespace JF91.Stupify.App.Android;
 
@@ -28,6 +30,7 @@ namespace JF91.Stupify.App.Android;
 )]
 public class MainActivity : AvaloniaMainActivity<App>
 {
+    public static MainActivity? Instance { get; private set; }
     private PlaybackReporter? _reporter;
 
     protected override AppBuilder CustomizeAppBuilder(AppBuilder builder)
@@ -67,6 +70,9 @@ public class MainActivity : AvaloniaMainActivity<App>
     protected override void OnDestroy()
     {
         // App closing: best-effort flush
+        if (ReferenceEquals(Instance, this))
+            Instance = null;
+        
         TryFlush();
         base.OnDestroy();
     }
@@ -102,6 +108,7 @@ public class MainActivity : AvaloniaMainActivity<App>
     
     protected override void OnCreate(Bundle? savedInstanceState)
     {
+        Instance = this;
         base.OnCreate(savedInstanceState);
         HandleIntent(Intent);
     }
@@ -111,6 +118,31 @@ public class MainActivity : AvaloniaMainActivity<App>
         base.OnNewIntent(intent);
         if (intent != null)
             HandleIntent(intent);
+    }
+    
+    public override void OnBackPressed()
+    {
+        try
+        {
+            // Forward back to ShellViewModel
+            var shell = AppServices.GetRequired<IShellNavigator>() as ShellViewModel;
+            if (shell != null)
+            {
+                // must run on UI thread
+                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                {
+                    shell.HandleSystemBack();
+                });
+
+                return; // consume back
+            }
+        }
+        catch
+        {
+            // ignore and fall back
+        }
+
+        base.OnBackPressed();
     }
 
     private void HandleIntent(Intent intent)

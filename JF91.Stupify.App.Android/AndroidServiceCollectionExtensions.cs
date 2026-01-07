@@ -1,6 +1,7 @@
 ﻿using Android.Content;
 using JF91.Stupify.App.Android.Helpers;
 using JF91.Stupify.App.Android.Playback;
+using JF91.Stupify.App.Android.PlayerWidget;
 using JF91.Stupify.App.Android.Sharing;
 using JF91.Stupify.App.Core.Abstractions.App;
 using JF91.Stupify.App.Core.Abstractions.Auth;
@@ -25,6 +26,8 @@ public static class AndroidServiceCollectionExtensions
         services.AddSingleton<IDeviceInfo>(_ => new AndroidDeviceInfo(context));
         services.AddSingleton<IAudioOutput>(_ => new AndroidMediaPlayerAudioOutput(context));
         services.AddSingleton<IShareService>(_ => new AndroidShareService(context));
+        services.AddSingleton<IMiniPlayerNotifier>(_ => new AndroidMiniPlayerNotifier(context));
+        services.AddSingleton<AndroidMiniPlayerSync>();
 
         return services;
     }

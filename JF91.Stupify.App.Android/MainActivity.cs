@@ -1,15 +1,23 @@
 ﻿using System.Threading.Tasks;
+using Android;
 using Android.App;
 using Android.Content;
 using Android.Content.PM;
 using Android.OS;
+using AndroidX.Core.App;
+using AndroidX.Core.Content;
 using Avalonia;
 using Avalonia.Android;
+using JF91.Stupify.App.Android.PlayerWidget;
 using JF91.Stupify.App.Composition;
+using JF91.Stupify.App.Core.Abstractions.Playback;
 using JF91.Stupify.App.Core.Abstractions.Sharing;
 using JF91.Stupify.App.Core.Abstractions.Shell;
 using JF91.Stupify.App.Services;
 using JF91.Stupify.App.ViewModels;
+
+[assembly: UsesPermission(Android.Manifest.Permission.ForegroundService)]
+[assembly: UsesPermission(Android.Manifest.Permission.ForegroundServiceMediaPlayback)]
 
 namespace JF91.Stupify.App.Android;
 
@@ -30,8 +38,12 @@ namespace JF91.Stupify.App.Android;
 )]
 public class MainActivity : AvaloniaMainActivity<App>
 {
+    const int RequestPostNotificationsCode = 5001;
+    
     public static MainActivity? Instance { get; private set; }
     private PlaybackReporter? _reporter;
+    private bool _foregroundStarted;
+    
 
     protected override AppBuilder CustomizeAppBuilder(AppBuilder builder)
     {
@@ -48,15 +60,51 @@ public class MainActivity : AvaloniaMainActivity<App>
             .WithInterFont();
     }
     
+    private void EnsureNotificationPermission()
+    {
+        if (Build.VERSION.SdkInt < BuildVersionCodes.Tiramisu)
+            return;
+
+        if (ContextCompat.CheckSelfPermission(this, Manifest.Permission.PostNotifications) == Permission.Granted)
+            return;
+
+        ActivityCompat.RequestPermissions(
+            this,
+            new[] { Manifest.Permission.PostNotifications },
+            RequestPostNotificationsCode
+        );
+    }
+    
     protected override void OnResume()
     {
         base.OnResume();
+        AppServices.GetRequired<AndroidMiniPlayerSync>().OnForegrounded();
         AppServices.GetRequired<AppLifecycleSync>().OnForeground();
+
+        try
+        {
+            // Optional: hide notification while app is in foreground
+            AppServices.GetRequired<IMiniPlayerNotifier>().Hide();
+        }
+        catch { }
     }
 
     protected override void OnPause()
     {
-        // fire-and-forget, but don't crash UI
+        try
+        {
+            var player = AppServices.GetRequired<IPlaybackEngine>();
+            var mini   = AppServices.GetRequired<IMiniPlayerNotifier>();
+
+            // Show widget if there is a current track (playing OR paused)
+            if (player.Current != null)
+                mini.ShowOrUpdate();
+            else
+                mini.Hide();
+        }
+        catch { }
+
+        AppServices.GetRequired<AndroidMiniPlayerSync>().OnBackgrounded();
         _ = SafeBackgroundFlushAsync();
         base.OnPause();
     }
@@ -110,6 +158,7 @@ public class MainActivity : AvaloniaMainActivity<App>
     {
         Instance = this;
         base.OnCreate(savedInstanceState);
+        EnsureNotificationPermission(); // ✅ THIS is what triggers the prompt on Android 13+
         HandleIntent(Intent);
     }
 

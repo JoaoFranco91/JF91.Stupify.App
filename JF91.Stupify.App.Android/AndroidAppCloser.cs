@@ -8,12 +8,16 @@ public sealed class AndroidAppCloser : IAppCloser
 {
     public void ExitApp()
     {
+        // Tell activity lifecycle not to re-show notification while finishing
+        MainActivity.IsExiting = true;
+
+        // Always stop widget/service first
         try { AppServices.GetRequired<IMiniPlayerNotifier>().Hide(); } catch { }
-        
+
         var act = MainActivity.Instance;
         if (act is null) return;
 
-        act.FinishAndRemoveTask(); // fully closes the task
-        act.FinishAffinity();      // fallback / extra safety
+        act.FinishAndRemoveTask();
+        act.FinishAffinity();
     }
 }

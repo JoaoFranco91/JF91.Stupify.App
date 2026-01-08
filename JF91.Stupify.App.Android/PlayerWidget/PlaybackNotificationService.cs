@@ -4,15 +4,22 @@ using Android.App;
 using AndroidContent = Android.Content;
 using Android.OS;
 using AndroidX.Core.App;
+using Android.Support.V4.Media;
+using Android.Support.V4.Media.Session;
 using AndroidXMedia = AndroidX.Media.App;
 using JF91.Stupify.App.Composition;
 using JF91.Stupify.App.Core.Abstractions.Playback;
 
 namespace JF91.Stupify.App.Android.PlayerWidget;
 
-[Service(Exported = false, ForegroundServiceType = AndroidContent.PM.ForegroundService.TypeMediaPlayback)]
+[Service(
+    Exported = false,
+    ForegroundServiceType = AndroidContent.PM.ForegroundService.TypeMediaPlayback
+)]
 public sealed class PlaybackNotificationService : Service
 {
+    private MediaSessionCompat? _mediaSession;
+    
     public const string ChannelId = "stupify_playback";
     public const int NotificationId = 9001;
 
@@ -33,6 +40,11 @@ public sealed class PlaybackNotificationService : Service
     {
         base.OnCreate();
         EnsureChannel();
+        
+        _mediaSession ??= new MediaSessionCompat(this, "StupifySession")
+        {
+            Active = true
+        };
     }
 
     public override IBinder? OnBind(AndroidContent.Intent? intent) => null;
@@ -68,6 +80,18 @@ public sealed class PlaybackNotificationService : Service
         // 4) Start timer only when we actually keep running
         _tickTimer ??= new Timer(_ => SafeUpdate(), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
         return StartCommandResult.Sticky;
+    }
+    
+    public override void OnTaskRemoved(AndroidContent.Intent? rootIntent)
+    {
+        try
+        {
+            StopForeground(true);
+            StopSelf();
+        }
+        catch { }
+
+        base.OnTaskRemoved(rootIntent);
     }
 
     public override void OnDestroy()
@@ -168,12 +192,14 @@ public sealed class PlaybackNotificationService : Service
             .SetOngoing(isPlaying) // “sticky” while playing
             .SetOnlyAlertOnce(true)
             .SetShowWhen(false)
+            .SetCategory(NotificationCompat.CategoryTransport)
             .SetVisibility((int)NotificationVisibility.Public)
-            .SetCategory(Notification.CategoryService)
             .AddAction(global::Android.Resource.Drawable.IcMediaPrevious, "Prev", prevPending)
             .AddAction(playPauseIcon, playPauseTitle, playPausePending)
             .AddAction(global::Android.Resource.Drawable.IcMediaNext, "Next", nextPending)
             .AddAction(global::Android.Resource.Drawable.IcMenuCloseClearCancel, "Close", exitPending);
+        
+        builder.SetPriority((int)NotificationPriority.Max);
 
         // Progress (if we have duration)
         if (durationMs > 0)
@@ -181,6 +207,7 @@ public sealed class PlaybackNotificationService : Service
 
         // Media style (AndroidX)
         var style = new AndroidXMedia.NotificationCompat.MediaStyle()
+            .SetMediaSession(_mediaSession!.SessionToken)
             .SetShowActionsInCompactView(0, 1, 2); // Prev, Play/Pause, Next
 
         builder.SetStyle(style);

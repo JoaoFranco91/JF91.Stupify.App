@@ -5,5 +5,11 @@
 	<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 	<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 	<application android:label="JF91.Stupify.App" android:icon="@drawable/Icon"
-				 android:usesCleartextTraffic="true" />
+				 android:usesCleartextTraffic="true">
+		<service
+				android:name="crc64bc9b5135ebab1bc6.PlaybackNotificationService"
+				android:exported="false"
+				android:foregroundServiceType="mediaPlayback"
+				android:stopWithTask="true" />
+	</application>
 </manifest>

@@ -44,6 +44,8 @@ public class MainActivity : AvaloniaMainActivity<App>
     private PlaybackReporter? _reporter;
     private bool _foregroundStarted;
     
+    private volatile bool _userLeaving;
+    public static volatile bool IsExiting; // set when user confirmed Exit
 
     protected override AppBuilder CustomizeAppBuilder(AppBuilder builder)
     {
@@ -75,52 +77,82 @@ public class MainActivity : AvaloniaMainActivity<App>
         );
     }
     
+    protected override void OnUserLeaveHint()
+    {
+        base.OnUserLeaveHint();
+        _userLeaving = true; // Home/Recents
+    }
+    
     protected override void OnResume()
     {
         base.OnResume();
+
+        IsExiting = false; // in case process survived
+
         AppServices.GetRequired<AndroidMiniPlayerSync>().OnForegrounded();
         AppServices.GetRequired<AppLifecycleSync>().OnForeground();
 
-        try
-        {
-            // Optional: hide notification while app is in foreground
-            AppServices.GetRequired<IMiniPlayerNotifier>().Hide();
-        }
-        catch { }
+        try { AppServices.GetRequired<IMiniPlayerNotifier>().Hide(); } catch { }
     }
+
 
     protected override void OnPause()
     {
         try
         {
-            var player = AppServices.GetRequired<IPlaybackEngine>();
-            var mini   = AppServices.GetRequired<IMiniPlayerNotifier>();
+            // Only show widget if the user is leaving the app (Home/Recents),
+            // NOT when we're exiting (Back->Yes) and NOT on random pauses.
+            if (_userLeaving && !IsFinishing && !IsChangingConfigurations && !IsExiting)
+            {
+                var player = AppServices.GetRequired<IPlaybackEngine>();
+                var mini   = AppServices.GetRequired<IMiniPlayerNotifier>();
 
-            // Show widget if there is a current track (playing OR paused)
-            if (player.Current != null)
-                mini.ShowOrUpdate();
-            else
-                mini.Hide();
+                if (player.Current != null)
+                    mini.ShowOrUpdate();
+                else
+                    mini.Hide();
+            }
         }
         catch { }
 
-        AppServices.GetRequired<AndroidMiniPlayerSync>().OnBackgrounded();
-        _ = SafeBackgroundFlushAsync();
+        // Reset
+        _userLeaving = false;
+
+        // IMPORTANT: permission prompts / dialogs can pause your activity.
+        // Don't treat every pause as "app background".
+        // Move background work to OnStop (below).
+
         base.OnPause();
     }
 
     protected override void OnStop()
     {
-        _ = SafeBackgroundFlushAsync();
+        try
+        {
+            // Now it's truly background (not just paused by a dialog)
+            AppServices.GetRequired<AndroidMiniPlayerSync>().OnBackgrounded();
+            _ = SafeBackgroundFlushAsync();
+        }
+        catch { }
+
         base.OnStop();
     }
 
+
     protected override void OnDestroy()
     {
-        // App closing: best-effort flush
+        try
+        {
+            // If the Activity is actually finishing (not rotation, not normal pause),
+            // ensure the widget/service is stopped.
+            if (IsFinishing || IsExiting)
+                AppServices.GetRequired<IMiniPlayerNotifier>().Hide();
+        }
+        catch { }
+
         if (ReferenceEquals(Instance, this))
             Instance = null;
-        
+
         TryFlush();
         base.OnDestroy();
     }

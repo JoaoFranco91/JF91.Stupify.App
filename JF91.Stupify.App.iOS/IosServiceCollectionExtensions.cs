@@ -6,6 +6,7 @@ using JF91.Stupify.App.Core.Abstractions.Playback;
 using JF91.Stupify.App.Core.Abstractions.Sharing;
 using JF91.Stupify.App.iOS.Helpers;
 using JF91.Stupify.App.iOS.Playback;
+using JF91.Stupify.App.iOS.PlayerWidget;
 using JF91.Stupify.App.iOS.Sharing;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -21,6 +22,10 @@ public static class IosServiceCollectionExtensions
         services.AddSingleton<IAudioOutput, IosAvPlayerAudioOutput>();
         services.AddSingleton<IPlaybackSettingsStore, IosPlaybackSettingsStore>();
         services.AddSingleton<IShareService, IosShareService>();
+        
+        // ✅ Mini-player on iOS (Now Playing)
+        services.AddSingleton<IMiniPlayerNotifier, IosMiniPlayerNotifier>();
+        services.AddSingleton<IosMiniPlayerSync>();
 
         return services;
     }

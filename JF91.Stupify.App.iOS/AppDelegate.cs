@@ -7,6 +7,7 @@ using JF91.Stupify.App;
 using JF91.Stupify.App.Composition;
 using JF91.Stupify.App.Core.Abstractions.Sharing;
 using JF91.Stupify.App.iOS;
+using JF91.Stupify.App.iOS.PlayerWidget;
 using JF91.Stupify.App.Services;
 using UIKit;
 
@@ -44,15 +45,21 @@ public partial class AppDelegate : AvaloniaAppDelegate<App>
 
         _didBecomeActiveObs = NSNotificationCenter.DefaultCenter.AddObserver(
             UIApplication.DidBecomeActiveNotification,
-            (NSNotification n) =>
+            _ =>
             {
-                try { AppServices.GetRequired<AppLifecycleSync>().OnForeground(); } catch { }
+                try
+                {
+                    AppServices.GetRequired<AppLifecycleSync>().OnForeground();
+                    AppServices.GetRequired<IosMiniPlayerSync>().OnForegrounded();
+                }
+                catch { }
             });
 
         _willResignActiveObs = NSNotificationCenter.DefaultCenter.AddObserver(
             UIApplication.WillResignActiveNotification,
-            (NSNotification n) =>
+            _ =>
             {
+                try { AppServices.GetRequired<IosMiniPlayerSync>().OnBackgrounded(); } catch { }
                 TryFlush();
             });
 
@@ -60,6 +67,7 @@ public partial class AppDelegate : AvaloniaAppDelegate<App>
             UIApplication.DidEnterBackgroundNotification,
             (NSNotification n) =>
             {
+                try { AppServices.GetRequired<IosMiniPlayerSync>().OnBackgrounded(); } catch { }
                 _ = SafeBackgroundFlushAsync();
             });
 

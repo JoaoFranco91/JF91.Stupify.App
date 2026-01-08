@@ -13,17 +13,13 @@ public static class iOSServiceCollectionExtensions
 {
     public static IServiceCollection AddiOSPlatform(this IServiceCollection services)
     {
-        AppServices.Build(services =>
-        {
-            services.AddSingleton<ITokenStore, IosTokenStore>();
-            services.AddSingleton<IDeviceInfo, IosDeviceInfo>();
-            services.AddSingleton<IAudioOutput, IosAvPlayerAudioOutput>();
-            services.AddSingleton<IPlaybackSettingsStore, IosPlaybackSettingsStore>();
-            services.AddSingleton<IShareService, IosShareService>();
-        });
-        
-        // TODO next phases:
-        // services.AddSingleton<IAudioOutput, iOSAudioOutput>();
+        services.AddSingleton<ITokenStore, IosTokenStore>();
+        services.AddSingleton<IDeviceInfo, IosDeviceInfo>();
+        services.AddSingleton<IAudioOutput, IosAvPlayerAudioOutput>();
+        services.AddSingleton<IPlaybackSettingsStore, IosPlaybackSettingsStore>();
+
+        // Comment for now, as you said:
+        // services.AddSingleton<IShareService, IosShareService>();
 
         return services;
     }

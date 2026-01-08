@@ -1,4 +1,10 @@
-﻿using JF91.Stupify.App.Core.Abstractions.Playback;
+﻿using System;
+using System.Threading;
+using System.Threading.Tasks;
+using AVFoundation;
+using CoreMedia;
+using Foundation;
+using JF91.Stupify.App.Core.Abstractions.Playback;
 
 namespace JF91.Stupify.App.iOS.Playback;
 
@@ -42,13 +48,14 @@ public sealed class IosAvPlayerAudioOutput : IAudioOutput
                 new NSString($"Bearer {bearerToken}")
             );
 
-            options = new NSDictionary(
-                AVUrlAsset.HttpHeaderFieldsKey,
-                headers
-            );
+            var httpHeaderFieldsKey = new NSString("AVURLAssetHTTPHeaderFieldsKey");
+
+            options = new NSDictionary(httpHeaderFieldsKey, headers);
         }
 
-        var asset = options is null ? new AVUrlAsset(nsUrl, new NSDictionary()) : new AVUrlAsset(nsUrl, options);
+        var asset = options is null 
+            ? new AVUrlAsset(nsUrl, new NSDictionary()) 
+            : new AVUrlAsset(nsUrl, options);
         var item = new AVPlayerItem(asset);
 
         _player = new AVPlayer(item);

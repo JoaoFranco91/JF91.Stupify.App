@@ -1,76 +1,80 @@
-using Foundation;
-using UIKit;
+using System;
+using System.Threading.Tasks;
 using Avalonia;
-using Avalonia.Controls;
 using Avalonia.iOS;
-using Avalonia.Media;
+using Foundation;
+using JF91.Stupify.App;
 using JF91.Stupify.App.Composition;
 using JF91.Stupify.App.Core.Abstractions.Sharing;
+using JF91.Stupify.App.iOS;
 using JF91.Stupify.App.Services;
+using UIKit;
 
-namespace JF91.Stupify.App.iOS;
-
-// The UIApplicationDelegate for the application. This class is responsible for launching the 
-// User Interface of the application, as well as listening (and optionally responding) to 
-// application events from iOS.
 [Register("AppDelegate")]
-#pragma warning disable CA1711 // Identifiers should not have incorrect suffix
 public partial class AppDelegate : AvaloniaAppDelegate<App>
-#pragma warning restore CA1711 // Identifiers should not have incorrect suffix
 {
     private PlaybackReporter? _reporter;
+
+    private NSObject? _didBecomeActiveObs;
+    private NSObject? _willResignActiveObs;
+    private NSObject? _didEnterBackgroundObs;
+    private NSObject? _willTerminateObs;
 
     protected override AppBuilder CustomizeAppBuilder(AppBuilder builder)
     {
         AppServices.Build(services =>
         {
-            services.AddiOSPlatform();
+            services.AddiOSPlatform(); // (fixed below)
         });
 
-        // Cache reporter once DI is built
         TryResolveReporter();
+        HookiOSLifecycle();
 
         return base.CustomizeAppBuilder(builder)
             .WithInterFont();
     }
-    
-    public override void OnActivated(UIApplication application)
-    {
-        base.OnActivated(application);
-        AppServices.GetRequired<AppLifecycleSync>().OnForeground();
-    }
 
-    public override void OnResignActivation(UIApplication application)
+    private void HookiOSLifecycle()
     {
-        // App becomes inactive (lock screen, call, etc.)
-        TryFlush();
-        base.OnResignActivation(application);
-    }
+        // Avoid double hook if CustomizeAppBuilder called again
+        _didBecomeActiveObs?.Dispose();
+        _willResignActiveObs?.Dispose();
+        _didEnterBackgroundObs?.Dispose();
+        _willTerminateObs?.Dispose();
 
-    public override void DidEnterBackground(UIApplication application)
-    {
-        _ = SafeBackgroundFlushAsync();
-        base.DidEnterBackground(application);
-    }
-    
-    public override void WillResignActive(UIApplication application)
-    {
-        _ = SafeBackgroundFlushAsync();
-        base.WillResignActive(application);
-    }
+        _didBecomeActiveObs = NSNotificationCenter.DefaultCenter.AddObserver(
+            UIApplication.DidBecomeActiveNotification,
+            (NSNotification n) =>
+            {
+                try { AppServices.GetRequired<AppLifecycleSync>().OnForeground(); } catch { }
+            });
 
-    public override void WillTerminate(UIApplication application)
-    {
-        // App terminating (best effort)
-        TryFlush();
-        base.WillTerminate(application);
+        _willResignActiveObs = NSNotificationCenter.DefaultCenter.AddObserver(
+            UIApplication.WillResignActiveNotification,
+            (NSNotification n) =>
+            {
+                TryFlush();
+            });
+
+        _didEnterBackgroundObs = NSNotificationCenter.DefaultCenter.AddObserver(
+            UIApplication.DidEnterBackgroundNotification,
+            (NSNotification n) =>
+            {
+                _ = SafeBackgroundFlushAsync();
+            });
+
+        _willTerminateObs = NSNotificationCenter.DefaultCenter.AddObserver(
+            UIApplication.WillTerminateNotification,
+            (NSNotification n) =>
+            {
+                TryFlush();
+            });
     }
 
     private void TryResolveReporter()
     {
         if (_reporter != null) return;
-        try { _reporter = AppServices.GetRequired<PlaybackReporter>(); }
-        catch { /* ignore */ }
+        try { _reporter = AppServices.GetRequired<PlaybackReporter>(); } catch { }
     }
 
     private void TryFlush()
@@ -80,22 +84,18 @@ public partial class AppDelegate : AvaloniaAppDelegate<App>
             TryResolveReporter();
             _ = _reporter?.FlushAsync();
         }
-        catch { /* ignore */ }
+        catch { }
     }
-    
+
     private static async Task SafeBackgroundFlushAsync()
     {
-        try
-        {
-            await AppServices.GetRequired<AppLifecycleSync>().OnBackgroundAsync();
-        }
-        catch
-        {
-            // never crash
-        }
+        try { await AppServices.GetRequired<AppLifecycleSync>().OnBackgroundAsync(); }
+        catch { }
     }
-    
-    public override bool OpenUrl(UIApplication app, NSUrl url, NSDictionary options)
+
+    // Deep link handler: DON'T override (often not virtual). Export the selector.
+    [Export("application:openURL:options:")]
+    public bool OpenUrl(UIApplication app, NSUrl url, NSDictionary options)
     {
         try
         {
@@ -103,6 +103,7 @@ public partial class AppDelegate : AvaloniaAppDelegate<App>
             _ = inbox.ReceiveAsync(url.AbsoluteString);
         }
         catch { }
+
         return true;
     }
 }

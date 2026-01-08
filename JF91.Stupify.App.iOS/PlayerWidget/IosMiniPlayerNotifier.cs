@@ -31,15 +31,6 @@ public sealed class IosMiniPlayerNotifier : IMiniPlayerNotifier
             EnsureAudioSession();
             EnsureRemoteCommandsRegistered();
 
-            var info = new NSMutableDictionary();
-
-            // ✅ Xamarin.iOS keys
-            info[MPMediaItem.TitleProperty] =
-                new NSString(string.IsNullOrWhiteSpace(track.Title) ? "Unknown title" : track.Title);
-
-            info[MPMediaItem.ArtistProperty] =
-                new NSString(string.IsNullOrWhiteSpace(track.Artist) ? "Unknown artist" : track.Artist);
-
             // Timing
             var duration = Math.Max(0, engine.DurationSeconds);
             var position = Math.Max(0, engine.PositionSeconds);
@@ -47,22 +38,21 @@ public sealed class IosMiniPlayerNotifier : IMiniPlayerNotifier
             // Push to system Now Playing (strongly-typed API in your binding)
             var center = MPNowPlayingInfoCenter.DefaultCenter;
 
-            // Ensure NowPlaying object exists
-            center.NowPlaying ??= new MPNowPlayingInfo(); // if constructor exists in your binding
+            var now = new MPNowPlayingInfo
+            {
+                Title  = string.IsNullOrWhiteSpace(track.Title) ? "Unknown title" : track.Title,
+                Artist = string.IsNullOrWhiteSpace(track.Artist) ? "Unknown artist" : track.Artist,
 
-            center.NowPlaying.Title  = string.IsNullOrWhiteSpace(track.Title) ? "Unknown title" : track.Title;
-            center.NowPlaying.Artist = string.IsNullOrWhiteSpace(track.Artist) ? "Unknown artist" : track.Artist;
+                PlaybackDuration = duration,
+                PlaybackProgress = Math.Min(position, duration),
 
-            // Duration + progress
-            center.NowPlaying.PlaybackDuration = duration;
-
-            // Your binding exposes "PlaybackProgress" (instead of ElapsedPlaybackTime)
-            center.NowPlaying.PlaybackProgress = Math.Min(position, duration);
-
-            // Playback rate (some bindings call it PlaybackRate, some call it Rate)
-            // Try whichever exists in IntelliSense:
-            center.NowPlaying.PlaybackRate = engine.IsPlaying ? 1f : 0f;
-            // or: center.NowPlaying.Rate = engine.IsPlaying ? 1f : 0f;
+                // If your binding has PlaybackRate:
+                PlaybackRate = engine.IsPlaying ? 1f : 0f
+                // If it doesn't, comment it and use Rate if available:
+                // Rate = engine.IsPlaying ? 1f : 0f
+            };
+            
+            center.NowPlaying = now;
 
             // enable/disable next/prev if you want
             var canNext = queue.Items.Count > 0;

@@ -10,7 +10,7 @@
 				android:name="crc64bc9b5135ebab1bc6.PlaybackNotificationService"
 				android:exported="false"
 				android:foregroundServiceType="mediaPlayback"
-				android:stopWithTask="false" />
+				android:stopWithTask="true" />
 	</application>
 </manifest>
 	

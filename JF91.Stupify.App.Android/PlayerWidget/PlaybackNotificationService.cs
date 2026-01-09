@@ -251,6 +251,8 @@ public sealed class PlaybackNotificationService : Service
 
         builder.SetStyle(style);
         var notification = builder.Build();
+        notification.Flags |= NotificationFlags.OngoingEvent;
+        notification.Flags |= NotificationFlags.NoClear;
 
         try
         {
@@ -283,7 +285,7 @@ public sealed class PlaybackNotificationService : Service
     {
         EnsureChannel();
 
-        return new NotificationCompat.Builder(this, ChannelId)
+        var n = new NotificationCompat.Builder(this, ChannelId)
             .SetSmallIcon(global::Android.Resource.Drawable.IcMenuGallery)
             .SetContentTitle("Stupify")
             .SetContentText("Preparing playback…")
@@ -293,5 +295,10 @@ public sealed class PlaybackNotificationService : Service
             .SetAutoCancel(false)
             .SetSilent(true)
             .Build();
+        
+        n.Flags |= NotificationFlags.OngoingEvent;
+        n.Flags |= NotificationFlags.NoClear;
+        
+        return n;
     }
 }

@@ -8,6 +8,7 @@ using Android.Support.V4.Media;
 using Android.Support.V4.Media.Session;
 using AndroidXMedia = AndroidX.Media.App;
 using JF91.Stupify.App.Composition;
+using JF91.Stupify.App.Core.Abstractions.App;
 using JF91.Stupify.App.Core.Abstractions.Playback;
 
 namespace JF91.Stupify.App.Android.PlayerWidget;
@@ -32,6 +33,7 @@ public sealed class PlaybackNotificationService : Service
     public const string ActionPrev      = "stupify.action.PREV";
     public const string ActionExit      = "stupify.action.EXIT_APP";
     public const string ActionStopPlayback = "stupify.action.STOP_PLAYBACK";
+    public const string ActionClose = "stupify.action.CLOSE";
 
     private Timer? _tickTimer;
     private bool _foregroundStarted;
@@ -41,10 +43,24 @@ public sealed class PlaybackNotificationService : Service
         base.OnCreate();
         EnsureChannel();
         
-        _mediaSession ??= new MediaSessionCompat(this, "StupifySession")
-        {
-            Active = true
-        };
+        // _mediaSession ??= new MediaSessionCompat(this, "StupifySession")
+        // {
+        //     Active = true
+        // };
+        
+        _mediaSession ??= new MediaSessionCompat(this, "StupifySession");
+
+        // IMPORTANT: tell Android we handle transport controls
+        _mediaSession.SetFlags(
+            MediaSessionCompat.FlagHandlesMediaButtons |
+            MediaSessionCompat.FlagHandlesTransportControls
+        );
+
+        // IMPORTANT: wire callbacks so system buttons work
+        _mediaSession.SetCallback(new StupifyMediaSessionCallback(this));
+
+        // We’ll set Active=true only when we actually have a track (in UpdateMediaSession)
+        _mediaSession.Active = false;
     }
 
     public override IBinder? OnBind(AndroidContent.Intent? intent) => null;
@@ -53,7 +69,7 @@ public sealed class PlaybackNotificationService : Service
     {
         var action = intent?.Action;
 
-        // ✅ 0) If we're asked to stop, do it WITHOUT calling StartForeground at all
+        // ✅ Stop playback + remove notification/service
         if (action == ActionStopPlayback)
         {
             TryStopPlayback();
@@ -62,6 +78,7 @@ public sealed class PlaybackNotificationService : Service
             return StartCommandResult.NotSticky;
         }
 
+        // ✅ Stop notification/service only (hide)
         if (action == ActionStop)
         {
             try { StopForeground(true); } catch { }
@@ -69,7 +86,7 @@ public sealed class PlaybackNotificationService : Service
             return StartCommandResult.NotSticky;
         }
 
-        // ✅ 1) Enter foreground safely (Android 14 can throw if not allowed)
+        // ✅ Enter foreground safely (Android 14 can throw if not allowed)
         if (!_foregroundStarted)
         {
             try
@@ -186,6 +203,7 @@ public sealed class PlaybackNotificationService : Service
             return false;
         }
         
+        // ✅ This is what makes system controls behave like Spotify
         UpdateMediaSession(player);
 
         var title  = string.IsNullOrWhiteSpace(t.Title) ? "Unknown title" : t.Title;
@@ -347,23 +365,151 @@ public sealed class PlaybackNotificationService : Service
                 ? PlaybackStateCompat.StatePlaying
                 : PlaybackStateCompat.StatePaused;
 
-            var ps = new PlaybackStateCompat.Builder()
+            var psBuilder = new PlaybackStateCompat.Builder()
                 .SetActions(actions)
                 .SetState(
                     state,
                     Math.Max(0, player.PositionSeconds) * 1000L,
                     player.IsPlaying ? 1.0f : 0.0f
+                );
+
+            // Add a custom “Close” action (shows in system media controls on many devices)
+            var closeAction = new PlaybackStateCompat.CustomAction.Builder(
+                    ActionClose,
+                    "Close",
+                    global::Android.Resource.Drawable.IcMenuCloseClearCancel
                 )
                 .Build();
 
-            _mediaSession.SetPlaybackState(ps);
+            psBuilder.AddCustomAction(closeAction);
 
-            // 3) Make sure session is really active only when we have a track
+            _mediaSession.SetPlaybackState(psBuilder.Build());
+
+            // Active only if we have a track
             _mediaSession.Active = (player.Current != null);
         }
         catch
         {
             // never crash
+        }
+    }
+    
+    private sealed class StupifyMediaSessionCallback : MediaSessionCompat.Callback
+    {
+        private readonly WeakReference<PlaybackNotificationService> _svc;
+
+        public StupifyMediaSessionCallback(PlaybackNotificationService svc)
+        {
+            _svc = new WeakReference<PlaybackNotificationService>(svc);
+        }
+
+        public override void OnPlay()
+        {
+            try
+            {
+                var engine = AppServices.GetRequired<IPlaybackEngine>();
+                _ = engine.TogglePauseAsync(); // if you don’t have PlayAsync, replace with TogglePauseAsync or ResumeAsync
+            }
+            catch { }
+
+            RequestRefresh();
+        }
+
+        public override void OnPause()
+        {
+            try
+            {
+                var engine = AppServices.GetRequired<IPlaybackEngine>();
+                _ = engine.TogglePauseAsync(); // if you don’t have PauseAsync, replace with TogglePauseAsync
+            }
+            catch { }
+
+            RequestRefresh();
+        }
+
+        public override void OnSkipToNext()
+        {
+            try
+            {
+                var queue = AppServices.GetRequired<IPlaybackQueue>();
+                _ = queue.NextAsync();
+            }
+            catch { }
+
+            RequestRefresh();
+        }
+
+        public override void OnSkipToPrevious()
+        {
+            try
+            {
+                var queue = AppServices.GetRequired<IPlaybackQueue>();
+                _ = queue.PreviousAsync();
+            }
+            catch { }
+
+            RequestRefresh();
+        }
+
+        public override void OnStop()
+        {
+            // Stop playback + close notification/service + (optional) exit app
+            try
+            {
+                var closer = AppServices.GetRequired<IAppCloser>();
+                closer.ExitApp();
+            }
+            catch
+            {
+                // fallback: at least stop playback
+                try
+                {
+                    var engine = AppServices.GetRequired<IPlaybackEngine>();
+                    _ = engine.StopAsync();
+                }
+                catch { }
+            }
+        }
+
+        public override void OnCustomAction(string? action, Bundle? extras)
+        {
+            if (action == ActionClose)
+            {
+                try
+                {
+                    var closer = AppServices.GetRequired<IAppCloser>();
+                    closer.ExitApp();
+                }
+                catch
+                {
+                    try
+                    {
+                        var engine = AppServices.GetRequired<IPlaybackEngine>();
+                        _ = engine.StopAsync();
+                    }
+                    catch { }
+                }
+            }
+
+            RequestRefresh();
+        }
+
+        private void RequestRefresh()
+        {
+            if (!_svc.TryGetTarget(out var svc))
+                return;
+
+            try
+            {
+                var update = new AndroidContent.Intent(svc, typeof(PlaybackNotificationService))
+                    .SetAction(PlaybackNotificationService.ActionUpdate);
+
+                AndroidX.Core.Content.ContextCompat.StartForegroundService(svc, update);
+            }
+            catch
+            {
+                // ignore; service may be stopping
+            }
         }
     }
 }

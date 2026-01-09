@@ -252,8 +252,16 @@ public sealed class PlaybackNotificationService : Service
 
         builder.SetStyle(style);
         var notification = builder.Build();
-        notification.Flags |= NotificationFlags.OngoingEvent;
-        notification.Flags |= NotificationFlags.NoClear;
+        
+        if (isPlaying)
+        {
+            notification.Flags |= NotificationFlags.OngoingEvent;
+            notification.Flags |= NotificationFlags.NoClear;
+        }
+        else
+        {
+            notification.Flags &= ~NotificationFlags.NoClear;
+        }
 
         try
         {
@@ -296,9 +304,6 @@ public sealed class PlaybackNotificationService : Service
             .SetAutoCancel(false)
             .SetSilent(true)
             .Build();
-        
-        n.Flags |= NotificationFlags.OngoingEvent;
-        n.Flags |= NotificationFlags.NoClear;
         
         return n;
     }

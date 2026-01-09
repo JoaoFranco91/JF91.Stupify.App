@@ -150,11 +150,16 @@ public sealed class PlaybackNotificationService : Service
         var nm = (NotificationManager?)GetSystemService(NotificationService);
         if (nm == null) return;
 
-        var ch = new NotificationChannel(ChannelId, "Playback", NotificationImportance.Low)
+        var ch = new NotificationChannel(ChannelId, "Playback", NotificationImportance.Default)
         {
-            Description = "Playback controls",
-            LockscreenVisibility = NotificationVisibility.Public
+            LockscreenVisibility = NotificationVisibility.Public,
+            Description = "Playback controls"
         };
+        
+        // keep it silent (important!)
+        ch.SetSound(null, null);
+        ch.EnableVibration(false);
+        ch.EnableLights(false);
 
         nm.CreateNotificationChannel(ch);
     }
@@ -180,6 +185,8 @@ public sealed class PlaybackNotificationService : Service
         {
             return false;
         }
+        
+        UpdateMediaSession(player);
 
         var title  = string.IsNullOrWhiteSpace(t.Title) ? "Unknown title" : t.Title;
         var artist = string.IsNullOrWhiteSpace(t.Artist) ? "Unknown artist" : t.Artist;
@@ -226,14 +233,14 @@ public sealed class PlaybackNotificationService : Service
             .SetContentTitle(title)
             .SetContentText(artist)
             .SetContentIntent(openPending)
-            .SetOngoing(true)
+            .SetOngoing(isPlaying)
             .SetAutoCancel(false)
             .SetSilent(true)
             .SetOnlyAlertOnce(true)
             .SetShowWhen(false)
             .SetForegroundServiceBehavior(NotificationCompat.ForegroundServiceImmediate)
             .SetCategory(NotificationCompat.CategoryService)
-            .SetVisibility((int)NotificationVisibility.Public)
+            .SetVisibility(NotificationCompat.VisibilityPublic)
             .AddAction(global::Android.Resource.Drawable.IcMediaPrevious, "Prev", prevPending)
             .AddAction(playPauseIcon, playPauseTitle, playPausePending)
             .AddAction(global::Android.Resource.Drawable.IcMediaNext, "Next", nextPending)
@@ -306,5 +313,57 @@ public sealed class PlaybackNotificationService : Service
             .Build();
         
         return n;
+    }
+    
+    private void UpdateMediaSession(IPlaybackEngine player)
+    {
+        if (_mediaSession == null) return;
+
+        try
+        {
+            // 1) Metadata (title/artist/duration)
+            var t = player.Current;
+            if (t != null)
+            {
+                var md = new MediaMetadataCompat.Builder()
+                    .PutString(MediaMetadataCompat.MetadataKeyTitle, t.Title ?? "")
+                    .PutString(MediaMetadataCompat.MetadataKeyArtist, t.Artist ?? "")
+                    .PutLong(MediaMetadataCompat.MetadataKeyDuration, Math.Max(0, player.DurationSeconds) * 1000L)
+                    .Build();
+
+                _mediaSession.SetMetadata(md);
+            }
+
+            // 2) Playback state (this is what “pins” the system media UI)
+            var actions =
+                PlaybackStateCompat.ActionPlay |
+                PlaybackStateCompat.ActionPause |
+                PlaybackStateCompat.ActionPlayPause |
+                PlaybackStateCompat.ActionSkipToNext |
+                PlaybackStateCompat.ActionSkipToPrevious |
+                PlaybackStateCompat.ActionStop;
+
+            var state = player.IsPlaying
+                ? PlaybackStateCompat.StatePlaying
+                : PlaybackStateCompat.StatePaused;
+
+            var ps = new PlaybackStateCompat.Builder()
+                .SetActions(actions)
+                .SetState(
+                    state,
+                    Math.Max(0, player.PositionSeconds) * 1000L,
+                    player.IsPlaying ? 1.0f : 0.0f
+                )
+                .Build();
+
+            _mediaSession.SetPlaybackState(ps);
+
+            // 3) Make sure session is really active only when we have a track
+            _mediaSession.Active = (player.Current != null);
+        }
+        catch
+        {
+            // never crash
+        }
     }
 }

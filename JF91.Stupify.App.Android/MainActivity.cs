@@ -95,7 +95,6 @@ public class MainActivity : AvaloniaMainActivity<App>
         try { AppServices.GetRequired<IMiniPlayerNotifier>().Hide(); } catch { }
     }
 
-
     protected override void OnPause()
     {
         try
@@ -129,15 +128,23 @@ public class MainActivity : AvaloniaMainActivity<App>
     {
         try
         {
-            // Now it's truly background (not just paused by a dialog)
-            AppServices.GetRequired<AndroidMiniPlayerSync>().OnBackgrounded();
+            // ✅ If the activity is finishing (Back->Exit / task removed), do not re-show widget
+            if (IsFinishing || IsExiting)
+            {
+                AppServices.GetRequired<IMiniPlayerNotifier>().Hide(); // hide only
+            }
+            else
+            {
+                // Now it's truly background (not just paused by a dialog)
+                AppServices.GetRequired<AndroidMiniPlayerSync>().OnBackgrounded();
+            }
+
             _ = SafeBackgroundFlushAsync();
         }
         catch { }
 
         base.OnStop();
     }
-
 
     protected override void OnDestroy()
     {
@@ -146,7 +153,18 @@ public class MainActivity : AvaloniaMainActivity<App>
             // If the Activity is actually finishing (not rotation, not normal pause),
             // ensure the widget/service is stopped.
             if (IsFinishing || IsExiting)
+            {
+                try
+                {
+                    var engine = AppServices.GetRequired<IPlaybackEngine>();
+                    
+                    if (engine.IsPlaying)
+                        _ = engine.StopAsync();
+                }
+                catch { }
+                
                 AppServices.GetRequired<IMiniPlayerNotifier>().Hide();
+            }
         }
         catch { }
 
@@ -156,14 +174,13 @@ public class MainActivity : AvaloniaMainActivity<App>
         TryFlush();
         base.OnDestroy();
     }
-
     private void TryResolveReporter()
     {
         if (_reporter != null) return;
         try { _reporter = AppServices.GetRequired<PlaybackReporter>(); }
         catch { /* ignore */ }
     }
-
+    
     private void TryFlush()
     {
         try
@@ -225,7 +242,6 @@ public class MainActivity : AvaloniaMainActivity<App>
 
         base.OnBackPressed();
     }
-
     private void HandleIntent(Intent intent)
     {
         var data = intent.DataString;

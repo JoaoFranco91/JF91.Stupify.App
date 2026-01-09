@@ -1,6 +1,7 @@
 ﻿using JF91.Stupify.App.Android.PlayerWidget;
 using JF91.Stupify.App.Composition;
 using JF91.Stupify.App.Core.Abstractions.App;
+using JF91.Stupify.App.Core.Abstractions.Playback;
 
 namespace JF91.Stupify.App.Android;
 
@@ -10,8 +11,16 @@ public sealed class AndroidAppCloser : IAppCloser
     {
         // Tell activity lifecycle not to re-show notification while finishing
         MainActivity.IsExiting = true;
+        
+        // ✅ stop playback first
+        try
+        {
+            var engine = AppServices.GetRequired<IPlaybackEngine>();
+            _ = engine.StopAsync();
+        }
+        catch { }
 
-        // Always stop widget/service first
+        // stop widget/service
         try { AppServices.GetRequired<IMiniPlayerNotifier>().Hide(); } catch { }
 
         var act = MainActivity.Instance;

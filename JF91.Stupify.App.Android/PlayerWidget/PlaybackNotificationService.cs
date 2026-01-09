@@ -31,9 +31,9 @@ public sealed class PlaybackNotificationService : Service
     public const string ActionNext      = "stupify.action.NEXT";
     public const string ActionPrev      = "stupify.action.PREV";
     public const string ActionExit      = "stupify.action.EXIT_APP";
+    public const string ActionStopPlayback = "stupify.action.STOP_PLAYBACK";
 
     private Timer? _tickTimer;
-    
     private bool _foregroundStarted;
 
     public override void OnCreate()
@@ -53,31 +53,53 @@ public sealed class PlaybackNotificationService : Service
     {
         var action = intent?.Action;
 
-        // 1) Always enter foreground immediately (placeholder notification is fine)
-        if (!_foregroundStarted)
+        // ✅ 0) If we're asked to stop, do it WITHOUT calling StartForeground at all
+        if (action == ActionStopPlayback)
         {
-            StartForeground(NotificationId, BuildPlaceholderNotification());
-            _foregroundStarted = true;
+            TryStopPlayback();
+            try { StopForeground(true); } catch { }
+            try { StopSelf(); } catch { }
+            return StartCommandResult.NotSticky;
         }
 
-        // 2) Handle stop after we're in foreground (safe)
         if (action == ActionStop)
         {
-            StopForeground(true);
-            StopSelf();
+            try { StopForeground(true); } catch { }
+            try { StopSelf(); } catch { }
             return StartCommandResult.NotSticky;
         }
 
-        // 3) Now update to the real content (or decide to stop)
-        var shouldStop = !TryUpdateNotification();  // returns false if no track / DI not ready
+        // ✅ 1) Enter foreground safely (Android 14 can throw if not allowed)
+        if (!_foregroundStarted)
+        {
+            try
+            {
+                StartForeground(NotificationId, BuildPlaceholderNotification());
+                _foregroundStarted = true;
+            }
+            catch (global::Android.App.ForegroundServiceStartNotAllowedException)
+            {
+                // We're not allowed to start FGS in this state.
+                // Best effort: stop to avoid crash loop.
+                try { StopSelf(); } catch { }
+                return StartCommandResult.NotSticky;
+            }
+            catch
+            {
+                try { StopSelf(); } catch { }
+                return StartCommandResult.NotSticky;
+            }
+        }
+
+        // ✅ 2) Update content (or decide to stop)
+        var shouldStop = !TryUpdateNotification();
         if (shouldStop)
         {
-            StopForeground(true);
-            StopSelf();
+            try { StopForeground(true); } catch { }
+            try { StopSelf(); } catch { }
             return StartCommandResult.NotSticky;
         }
 
-        // 4) Start timer only when we actually keep running
         _tickTimer ??= new Timer(_ => SafeUpdate(), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
         return StartCommandResult.Sticky;
     }
@@ -86,6 +108,7 @@ public sealed class PlaybackNotificationService : Service
     {
         try
         {
+            TryStopPlayback();
             StopForeground(true);
             StopSelf();
         }
@@ -98,12 +121,26 @@ public sealed class PlaybackNotificationService : Service
     {
         _tickTimer?.Dispose();
         _tickTimer = null;
+        
+        try
+        {
+            if (_mediaSession != null)
+            {
+                _mediaSession.Active = false;
+                _mediaSession.Release();
+                _mediaSession.Dispose();
+                _mediaSession = null;
+            }
+        }
+        catch { }
+        
         base.OnDestroy();
     }
 
     private void SafeUpdate()
     {
-        try { TryUpdateNotification(); } catch { /* never crash */ }
+        try { TryUpdateNotification(); } 
+        catch { /* never crash */ }
     }
 
     private void EnsureChannel()
@@ -152,7 +189,7 @@ public sealed class PlaybackNotificationService : Service
         var durationMs = (int)Math.Max(0, player.DurationSeconds); // implement/get from engine
         var positionMs = (int)Math.Max(0, player.PositionSeconds); // implement/get from engine
         var isPlaying  = player.IsPlaying;
-
+        
         // Tap notification body -> open app
         var openIntent = new AndroidContent.Intent(this, typeof(MainActivity));
         openIntent.AddFlags(AndroidContent.ActivityFlags.SingleTop | AndroidContent.ActivityFlags.ClearTop | AndroidContent.ActivityFlags.NewTask);
@@ -189,7 +226,9 @@ public sealed class PlaybackNotificationService : Service
             .SetContentTitle(title)
             .SetContentText(artist)
             .SetContentIntent(openPending)
-            .SetOngoing(isPlaying) // “sticky” while playing
+            .SetOngoing(true)
+            .SetAutoCancel(false)
+            .SetSilent(true)
             .SetOnlyAlertOnce(true)
             .SetShowWhen(false)
             .SetCategory(NotificationCompat.CategoryTransport)
@@ -213,10 +252,31 @@ public sealed class PlaybackNotificationService : Service
         builder.SetStyle(style);
         var notification = builder.Build();
 
-        // ✅ safest for foreground updates:
-        StartForeground(NotificationId, notification);
+        try
+        {
+            StartForeground(NotificationId, notification);
+        }
+        catch (global::Android.App.ForegroundServiceStartNotAllowedException)
+        {
+            // Can't update to foreground now; stop safely
+            return false;
+        }
+        catch
+        {
+            return false;
+        }
 
         return true;
+    }
+    
+    private void TryStopPlayback()
+    {
+        try
+        {
+            var engine = AppServices.GetRequired<IPlaybackEngine>();
+            _ = engine.StopAsync(); // best-effort
+        }
+        catch { }
     }
     
     private Notification BuildPlaceholderNotification()
@@ -229,7 +289,9 @@ public sealed class PlaybackNotificationService : Service
             .SetContentText("Preparing playback…")
             .SetOnlyAlertOnce(true)
             .SetShowWhen(false)
-            .SetOngoing(false)
+            .SetOngoing(true)
+            .SetAutoCancel(false)
+            .SetSilent(true)
             .Build();
     }
 }

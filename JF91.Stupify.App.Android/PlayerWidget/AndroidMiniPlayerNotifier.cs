@@ -20,11 +20,7 @@ public sealed class AndroidMiniPlayerNotifier : IMiniPlayerNotifier
     public void Hide()
     {
         var intent = new Intent(_context, typeof(PlaybackNotificationService));
-        intent.SetAction(PlaybackNotificationService.ActionStop);
-
-        // ✅ For stop, do NOT startForegroundService.
+        intent.SetAction(PlaybackNotificationService.ActionStop); // ✅ hide service only
         _context.StartService(intent);
-        // alternatively:
-        // _context.StopService(new Intent(_context, typeof(PlaybackNotificationService)));
     }
 }

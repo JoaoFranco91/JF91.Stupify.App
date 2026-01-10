@@ -43,7 +43,8 @@ public static class ServiceCollectionExtensions
         // Add backend clients
         services.AddStupifyInfrastructure(new ApiOptions
         {
-            BaseUrl = "http://192.168.1.91:5141"
+            // BaseUrl = "http://192.168.1.91:5141"
+            BaseUrl = "http://stupify.joaofranco.pt:51234"
         });
 
         // ViewModels

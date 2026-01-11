@@ -80,7 +80,8 @@
                             Maximum="{Binding DurationSeconds}"
                             Value="{Binding SeekSeconds, Mode=TwoWay}"
                             IsEnabled="{Binding CanSeek}"
-                            Height="26"/>
+                            Height="33">
+                    </Slider>
 
                     <!-- times BELOW slider -->
                     <Grid ColumnDefinitions="Auto,*,Auto">

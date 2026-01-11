@@ -29,6 +29,7 @@ namespace JF91.Stupify.App.Android;
     MainLauncher = true,
     Exported = true,
     LaunchMode = LaunchMode.SingleTask,
+    ScreenOrientation = ScreenOrientation.Portrait,
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.UiMode
 )]
 [IntentFilter(

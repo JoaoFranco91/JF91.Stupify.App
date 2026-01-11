@@ -97,7 +97,11 @@ public sealed partial class PlaylistsViewModel : ViewModelBase
     
     public async Task EnsureLoadedAsync(CancellationToken ct = default)
     {
-        if (_loadedOnce) return;
+        // ✅ If we already loaded before AND we still have data, do nothing.
+        // ✅ If we have no items (or we previously failed), load again.
+        if (_loadedOnce && Items.Count > 0 && string.IsNullOrWhiteSpace(Error))
+            return;
+        
         _loadedOnce = true;
         await LoadAsync(ct);
     }

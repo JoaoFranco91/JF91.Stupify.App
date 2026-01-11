@@ -211,8 +211,8 @@ public sealed class PlaybackNotificationService : Service
 
         // You may need to adjust these depending on your engine API:
         // durationMs/positionMs should be best-effort.
-        var durationMs = (int)Math.Max(0, player.DurationSeconds); // implement/get from engine
-        var positionMs = (int)Math.Max(0, player.PositionSeconds); // implement/get from engine
+        var duration = Math.Max(0, player.DurationSeconds);
+        var position = Math.Max(0, player.PositionSeconds);
         var isPlaying  = player.IsPlaying;
         
         // Tap notification body -> open app
@@ -267,8 +267,8 @@ public sealed class PlaybackNotificationService : Service
         builder.SetPriority((int)NotificationPriority.Max);
 
         // Progress (if we have duration)
-        if (durationMs > 0)
-            builder.SetProgress(durationMs, Math.Min(positionMs, durationMs), false);
+        if (duration > 0)
+            builder.SetProgress(duration, Math.Min(position, duration), false);
 
         // Media style (AndroidX)
         var style = new AndroidXMedia.NotificationCompat.MediaStyle()
@@ -359,17 +359,20 @@ public sealed class PlaybackNotificationService : Service
                 PlaybackStateCompat.ActionPlayPause |
                 PlaybackStateCompat.ActionSkipToNext |
                 PlaybackStateCompat.ActionSkipToPrevious |
-                PlaybackStateCompat.ActionStop;
+                PlaybackStateCompat.ActionStop |
+                PlaybackStateCompat.ActionSeekTo;
 
             var state = player.IsPlaying
                 ? PlaybackStateCompat.StatePlaying
                 : PlaybackStateCompat.StatePaused;
+            
+            var posMs = Math.Max(0, player.PositionSeconds) * 1000L;
 
             var psBuilder = new PlaybackStateCompat.Builder()
                 .SetActions(actions)
                 .SetState(
                     state,
-                    Math.Max(0, player.PositionSeconds) * 1000L,
+                    posMs,
                     player.IsPlaying ? 1.0f : 0.0f
                 );
 
@@ -469,6 +472,27 @@ public sealed class PlaybackNotificationService : Service
                 }
                 catch { }
             }
+        }
+        
+        public override void OnSeekTo(long pos)
+        {
+            // pos is milliseconds
+            try
+            {
+                var engine = AppServices.GetRequired<IPlaybackEngine>();
+
+                // If you want to clamp:
+                var dur = engine.DurationSeconds;
+                var targetSeconds = (int)Math.Max(0, pos / 1000L);
+
+                if (dur > 0 && targetSeconds > dur)
+                    targetSeconds = dur;
+
+                _ = engine.SeekAsync(targetSeconds);
+            }
+            catch { }
+
+            RequestRefresh();
         }
 
         public override void OnCustomAction(string? action, Bundle? extras)

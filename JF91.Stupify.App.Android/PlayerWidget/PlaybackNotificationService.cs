@@ -502,17 +502,24 @@ public sealed class PlaybackNotificationService : Service
                 try
                 {
                     var closer = AppServices.GetRequired<IAppCloser>();
-                    closer.ExitApp();
+                    
+                    closer.StopPlayback();
+                    closer.FlushReporter();
+                    closer.StopWidget();
+                    closer.KillApp();
                 }
                 catch
                 {
                     try
                     {
-                        var engine = AppServices.GetRequired<IPlaybackEngine>();
-                        _ = engine.StopAsync();
+                        var closer = AppServices.GetRequired<IAppCloser>();
+                        closer.ExitApp();
                     }
                     catch { }
                 }
+
+                // ✅ IMPORTANT: we're exiting; do NOT refresh notification/session state
+                return;
             }
 
             RequestRefresh();

@@ -23,6 +23,11 @@ public sealed partial class ExitAppOverlayViewModel : ViewModelBase
     {
         // close UI first (optional)
         IsOpen = false;
-        _closer.ExitApp();
+        _closer.ExitApp(
+            true, 
+            false, 
+            true, 
+            true
+        );
     }
 }

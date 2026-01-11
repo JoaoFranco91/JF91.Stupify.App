@@ -2,5 +2,10 @@
 
 public interface IAppCloser
 {
-    void ExitApp();
+    void ExitApp(bool stopPlayback = true, bool flushReporter = true, bool stopWidget = true, bool killApp = true);
+
+    void StopPlayback();
+    void FlushReporter();
+    void StopWidget();
+    void KillApp();
 }

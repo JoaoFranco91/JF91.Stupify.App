@@ -94,9 +94,18 @@ public sealed class PlaybackEngine : ObservableObject, IPlaybackEngine, IDisposa
 
     public async Task PlayAsync(TrackDto track, CancellationToken ct = default)
     {
+        // V1
         // Always treat PlayAsync as "start track from beginning"
-        _current = track;
-        _positionSeconds = 0;
+        // _current = track;
+        // _positionSeconds = 0;
+        
+        // V2
+        // If new track: reset to 0
+        if (_current?.Id != track.Id)
+        {
+            _current = track;
+            _positionSeconds = 0;
+        }
 
         OnPropertyChanged(nameof(Current));
         OnPropertyChanged(nameof(CurrentTrackId));
@@ -109,7 +118,12 @@ public sealed class PlaybackEngine : ObservableObject, IPlaybackEngine, IDisposa
 
             using (SuppressEndedScope())
             {
-                await LoadCurrentAsync(startPos: 0, autoPlay: true, ct);
+                // V1
+                // Always treat PlayAsync as "start track from beginning"
+                //await LoadCurrentAsync(startPos: 0, autoPlay: true, ct);
+                
+                // V2 - Resume
+                await LoadCurrentAsync(startPos: _positionSeconds, autoPlay: true, ct);
             }
 
             _isPlaying = true;
@@ -228,7 +242,14 @@ public sealed class PlaybackEngine : ObservableObject, IPlaybackEngine, IDisposa
 
             using (SuppressEndedScope())
             {
-                await _audio.StopAsync(ct);
+                try
+                {
+                    await _audio.StopAsync(ct);
+                }
+                catch (Exception ex)
+                {
+
+                }
             }
 
             _isPlaying = false;

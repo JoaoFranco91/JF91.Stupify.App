@@ -93,14 +93,6 @@ public class MainActivity : AvaloniaMainActivity<App>
         AppServices.GetRequired<AppLifecycleSync>().OnForeground();
 
         try { AppServices.GetRequired<IMiniPlayerNotifier>().Hide(); } catch { }
-        
-        // ✅ IMPORTANT: re-trigger app “startup” after returning / reopening
-        try
-        {
-            var shell = AppServices.GetRequired<IShellNavigator>() as ShellViewModel;
-            shell?.Start(); // safe to call repeatedly after Step 2
-        }
-        catch { }
     }
 
     protected override void OnPause()

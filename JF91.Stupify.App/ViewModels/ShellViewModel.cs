@@ -527,12 +527,11 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigator
         });
     }
     
-    private int _startInFlight;
+    private bool _started;
     public void Start()
     {
-        // Prevent concurrent runs, but allow future calls (e.g., after resume)
-        if (Interlocked.Exchange(ref _startInFlight, 1) == 1)
-            return;
+        if (_started) return;
+        _started = true;
 
         // Schedule after UI settles, avoids any early lifecycle weirdness
         Dispatcher.UIThread.Post(async () =>
@@ -565,10 +564,6 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigator
             {
                 // optional: surface error in UI later
                 System.Diagnostics.Debug.WriteLine(ex);
-            }
-            finally
-            {
-                Interlocked.Exchange(ref _startInFlight, 0);
             }
         }, DispatcherPriority.Background);
     }

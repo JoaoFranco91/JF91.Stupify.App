@@ -12,13 +12,33 @@ public sealed class IosAppCloser : IAppCloser
     public IosAppCloser(IPlaybackEngine engine)
         => _engine = engine;
 
-    public void ExitApp()
+    public void ExitApp(bool stopPlayback = true, bool flushReporter = true, bool stopWidget = true, bool killApp = true)
     {
         // App Store-safe: stop playback and let the user close the app normally.
         UIApplication.SharedApplication.BeginInvokeOnMainThread(() =>
         {
             try { _ = _engine.StopAsync(); } catch { }
         });
+    }
+
+    public void StopPlayback()
+    {
+        throw new System.NotImplementedException();
+    }
+
+    public void FlushReporter()
+    {
+        throw new System.NotImplementedException();
+    }
+
+    public void StopWidget()
+    {
+        throw new System.NotImplementedException();
+    }
+
+    public void KillApp()
+    {
+        throw new System.NotImplementedException();
     }
 }
 

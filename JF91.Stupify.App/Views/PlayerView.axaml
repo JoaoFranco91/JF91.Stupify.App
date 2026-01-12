@@ -80,7 +80,7 @@
                             Maximum="{Binding DurationSeconds}"
                             Value="{Binding SeekSeconds, Mode=TwoWay}"
                             IsEnabled="{Binding CanSeek}"
-                            Height="33">
+                            Height="40">
                     </Slider>
 
                     <!-- times BELOW slider -->

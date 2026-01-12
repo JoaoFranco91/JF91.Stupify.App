@@ -542,36 +542,74 @@
     <Setter Property="CornerRadius" Value="10"/>
   </Style>
   
+  <!--
   <Style Selector="Slider.SeekSlider /template/ RepeatButton#PART_IncreaseButton Border">
     <Setter Property="Height" Value="6"/>
   </Style>
   <Style Selector="Slider.SeekSlider /template/ RepeatButton#PART_DecreaseButton Border">
     <Setter Property="Height" Value="6"/>
   </Style>
+  -->
   
-  <!-- Remaining (unfilled) bar -->
+  <!-- Remaining (unfilled) bar + big hit target -->
   <Style Selector="Slider.SeekSlider /template/ RepeatButton#PART_IncreaseButton">
-    <Setter Property="Background" Value="{StaticResource SeekRemainingBrush}"/>
-    <Setter Property="BorderThickness" Value="0"/>
-    <Setter Property="CornerRadius" Value="6"/>
-    <Setter Property="Height" Value="10"/>
+    <!-- hit zone -->
+    <Setter Property="Height" Value="40"/>
     <Setter Property="VerticalAlignment" Value="Center"/>
+
+    <!-- visual settings -->
+    <Setter Property="Background" Value="{StaticResource SeekRemainingBrush}"/>
+    <Setter Property="CornerRadius" Value="6"/>
+
+    <!-- IMPORTANT: custom template to separate hit zone from visual bar -->
+    <Setter Property="Template">
+      <ControlTemplate>
+        <!-- full hit zone -->
+        <Border Background="Transparent"
+                Height="{TemplateBinding Height}"
+                VerticalAlignment="Center">
+
+          <!-- actual visible bar -->
+          <Border Height="5"
+                  Background="{TemplateBinding Background}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  VerticalAlignment="Center"/>
+        </Border>
+      </ControlTemplate>
+    </Setter>
   </Style>
 
-  <!-- Filled (progress) bar -->
+  <!-- Filled (progress) bar + big hit target -->
   <Style Selector="Slider.SeekSlider /template/ RepeatButton#PART_DecreaseButton">
-    <Setter Property="Background" Value="{StaticResource BrushGold}"/>
-    <Setter Property="BorderThickness" Value="0"/>
-    <Setter Property="CornerRadius" Value="6"/>
-    <Setter Property="Height" Value="10"/>
+    <!-- hit zone -->
+    <Setter Property="Height" Value="40"/>
     <Setter Property="VerticalAlignment" Value="Center"/>
+
+    <!-- visual settings -->
+    <Setter Property="Background" Value="{StaticResource BrushGold}"/>
+    <Setter Property="CornerRadius" Value="6"/>
+
+    <!-- IMPORTANT: custom template to separate hit zone from visual bar -->
+    <Setter Property="Template">
+      <ControlTemplate>
+        <!-- full hit zone -->
+        <Border Background="Transparent"
+                Height="{TemplateBinding Height}"
+                VerticalAlignment="Center">
+
+          <!-- actual visible bar -->
+          <Border Height="5"
+                  Background="{TemplateBinding Background}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  VerticalAlignment="Center"/>
+        </Border>
+      </ControlTemplate>
+    </Setter>
   </Style>
 
   <!-- Optional: ensure the track doesn't add extra margins -->
   <Style Selector="Slider.SeekSlider /template/ Track#PART_Track">
     <Setter Property="Margin" Value="0"/>
   </Style>
-  
-  
 
 </Styles>

@@ -9,7 +9,7 @@ public class StupifyPullGestureRecognizer : GestureRecognizer
     internal static int MinPullDetectionSize = 50;
     
     // ✅ NEW: How far finger must move before we treat it as a pull (tune for Android)
-    public static double PullStartThreshold = 14; // px (try 12..18)
+    public static double PullStartThreshold = 4; // px (try 12..18)
     
     private Point _initialPosition;
     private int _gestureId;

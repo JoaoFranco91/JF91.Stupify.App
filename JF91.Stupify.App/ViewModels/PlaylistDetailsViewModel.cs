@@ -92,7 +92,7 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
     
     // tracks paging state
     private int _tracksPage = 1;
-    private const int _tracksPageSize = 10;
+    private const int _tracksPageSize = 50;
     private bool _tracksHasMore = true;
     private CancellationTokenSource? _tracksLoadCts;
 

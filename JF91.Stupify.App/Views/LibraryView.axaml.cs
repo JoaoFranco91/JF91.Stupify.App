@@ -11,9 +11,6 @@ namespace JF91.Stupify.App.Views;
 
 public partial class LibraryView : UserControl
 {
-    private ScrollViewer? _scroll;
-    private bool _hooked;
-    
     public LibraryView()
     {
         InitializeComponent();

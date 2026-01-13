@@ -66,7 +66,8 @@
             <ListBox.ItemTemplate>
               <DataTemplate>
                 <!-- Full-row click (tap) -->
-                <Button Background="Transparent"
+                <Button ClickMode="Release"
+                        Background="Transparent"
                         BorderThickness="0"
                         Padding="0"
                         HorizontalAlignment="Stretch"
@@ -152,7 +153,8 @@
                           </Grid>
 
                           <!-- Keep your menu button exactly as you have it -->
-                          <Button Classes="IconCircle"
+                          <Button ClickMode="Release"
+                                  Classes="IconCircle"
                                   Background="Transparent"
                                   BorderBrush="Transparent"
                                   HorizontalAlignment="Center"

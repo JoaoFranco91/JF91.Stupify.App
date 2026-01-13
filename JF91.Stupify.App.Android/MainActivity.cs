@@ -39,6 +39,15 @@ namespace JF91.Stupify.App.Android;
     Categories = new[] { Intent.CategoryDefault, Intent.CategoryBrowsable },
     DataScheme = "https",
     DataHost = "stupifyapp.com",
+    DataPathPrefix = "/track",
+    AutoVerify = true
+)]
+[IntentFilter(
+    new[] { Intent.ActionView },
+    Categories = new[] { Intent.CategoryDefault, Intent.CategoryBrowsable },
+    DataScheme = "https",
+    DataHost = "stupifyapp.com",
+    DataPathPrefix = "/playlist",
     AutoVerify = true
 )]
 [IntentFilter(
@@ -46,20 +55,15 @@ namespace JF91.Stupify.App.Android;
     Categories = new[] { Intent.CategoryDefault, Intent.CategoryBrowsable },
     DataScheme = "https",
     DataHost = "www.stupifyapp.com",
+    DataPathPrefix = "/track",
     AutoVerify = true
 )]
 [IntentFilter(
     new[] { Intent.ActionView },
     Categories = new[] { Intent.CategoryDefault, Intent.CategoryBrowsable },
-    DataScheme = "http",
-    DataHost = "stupifyapp.com",
-    AutoVerify = true
-)]
-[IntentFilter(
-    new[] { Intent.ActionView },
-    Categories = new[] { Intent.CategoryDefault, Intent.CategoryBrowsable },
-    DataScheme = "http",
+    DataScheme = "https",
     DataHost = "www.stupifyapp.com",
+    DataPathPrefix = "/playlist",
     AutoVerify = true
 )]
 public class MainActivity : AvaloniaMainActivity<App>

@@ -551,8 +551,8 @@ public sealed partial class PlayerViewModel : ViewModelBase
     {
         if (Track is null) return;
 
-        var link = ShareLinkBuilder.Track(Track.Id);
-        await _share.ShareTextAsync(link, title: $"Share {Track.Title}", ct);
+        var msg = ShareLinkBuilder.TrackMessage(Track.Id, $"Listen on Stupify: {Track.Title}");
+        await _share.ShareTextAsync(msg, title: $"Share {Track.Title}", ct);
     }
 
     private static string FormatTime(int seconds)

@@ -4,7 +4,7 @@
         <TargetFramework>net8.0-android</TargetFramework>
         <SupportedOSPlatformVersion>21</SupportedOSPlatformVersion>
         <Nullable>enable</Nullable>
-        <ApplicationId>com.CompanyName.JF91.Stupify.App</ApplicationId>
+        <ApplicationId>Stupify</ApplicationId>
         <ApplicationVersion>1</ApplicationVersion>
         <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
         <AndroidPackageFormat>apk</AndroidPackageFormat>
@@ -13,6 +13,14 @@
         <AndroidTargetSdkVersion>33</AndroidTargetSdkVersion>
         <AndroidCompileSdkVersion>33</AndroidCompileSdkVersion>
         <AndroidUseLatestPlatformSdk>false</AndroidUseLatestPlatformSdk>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(Configuration)'=='Release'">
+        <AndroidKeyStore>true</AndroidKeyStore>
+        <AndroidSigningKeyStore>stupify-release.keystore</AndroidSigningKeyStore>
+        <AndroidSigningKeyAlias>stupify</AndroidSigningKeyAlias>
+        <AndroidSigningStorePass>HaZe6n!rOOt</AndroidSigningStorePass>
+        <AndroidSigningKeyPass>HaZe6n!rOOt</AndroidSigningKeyPass>
     </PropertyGroup>
 
     <ItemGroup>

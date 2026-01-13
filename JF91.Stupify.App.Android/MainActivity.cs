@@ -1,4 +1,5 @@
-﻿using System.Threading.Tasks;
+﻿using System;
+using System.Threading.Tasks;
 using Android;
 using Android.App;
 using Android.Content;
@@ -8,6 +9,7 @@ using AndroidX.Core.App;
 using AndroidX.Core.Content;
 using Avalonia;
 using Avalonia.Android;
+using AndroidNet = Android.Net;
 using JF91.Stupify.App.Android.PlayerWidget;
 using JF91.Stupify.App.Composition;
 using JF91.Stupify.App.Core.Abstractions.Playback;
@@ -33,9 +35,32 @@ namespace JF91.Stupify.App.Android;
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.UiMode
 )]
 [IntentFilter(
-    new[] { "android.intent.action.VIEW" },
-    Categories = new[] { "android.intent.category.DEFAULT", "android.intent.category.BROWSABLE" },
-    DataScheme = "stupify"
+    new[] { Intent.ActionView },
+    Categories = new[] { Intent.CategoryDefault, Intent.CategoryBrowsable },
+    DataScheme = "https",
+    DataHost = "stupifyapp.com",
+    AutoVerify = true
+)]
+[IntentFilter(
+    new[] { Intent.ActionView },
+    Categories = new[] { Intent.CategoryDefault, Intent.CategoryBrowsable },
+    DataScheme = "https",
+    DataHost = "www.stupifyapp.com",
+    AutoVerify = true
+)]
+[IntentFilter(
+    new[] { Intent.ActionView },
+    Categories = new[] { Intent.CategoryDefault, Intent.CategoryBrowsable },
+    DataScheme = "http",
+    DataHost = "stupifyapp.com",
+    AutoVerify = true
+)]
+[IntentFilter(
+    new[] { Intent.ActionView },
+    Categories = new[] { Intent.CategoryDefault, Intent.CategoryBrowsable },
+    DataScheme = "http",
+    DataHost = "www.stupifyapp.com",
+    AutoVerify = true
 )]
 public class MainActivity : AvaloniaMainActivity<App>
 {
@@ -251,9 +276,51 @@ public class MainActivity : AvaloniaMainActivity<App>
 
         try
         {
+            var normalized = NormalizeToStupifyUri(data);
+
             var inbox = AppServices.GetRequired<IDeepLinkInbox>();
-            _ = inbox.ReceiveAsync(data);
+            _ = inbox.ReceiveAsync(normalized);
         }
         catch { }
+    }
+
+    private static string NormalizeToStupifyUri(string raw)
+    {
+        if (!Uri.TryCreate(raw, UriKind.Absolute, out var uri))
+            return raw;
+
+        // already your scheme
+        if (uri.Scheme.Equals("stupify", StringComparison.OrdinalIgnoreCase))
+            return raw;
+
+        // map your web URLs into the internal stupify:// format
+        if (uri.Scheme is "https" or "http")
+        {
+            // only your domain
+            if (!uri.Host.Equals("stupifyapp.com", StringComparison.OrdinalIgnoreCase) &&
+                !uri.Host.Equals("www.stupifyapp.com", StringComparison.OrdinalIgnoreCase))
+                return raw;
+
+            var path = uri.AbsolutePath.Trim('/'); // e.g. "track/11"
+            var segments = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+
+            if (segments.Length >= 2 && segments[0].Equals("track", StringComparison.OrdinalIgnoreCase))
+            {
+                return $"stupify://track/{segments[1]}";
+            }
+
+            if (segments.Length >= 2 && segments[0].Equals("playlist", StringComparison.OrdinalIgnoreCase))
+            {
+                // keep jt if present
+                var q = AndroidNet.Uri.Parse(uri.ToString());
+                var jt = q.GetQueryParameter("jt");
+
+                return string.IsNullOrWhiteSpace(jt)
+                    ? $"stupify://playlist?id={segments[1]}"
+                    : $"stupify://playlist?id={segments[1]}&jt={AndroidNet.Uri.Encode(jt)}";
+            }
+        }
+
+        return raw;
     }
 }

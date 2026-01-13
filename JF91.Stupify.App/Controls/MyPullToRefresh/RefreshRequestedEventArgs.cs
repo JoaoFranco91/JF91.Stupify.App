@@ -2,7 +2,6 @@
 using Avalonia.Interactivity;
 
 namespace JF91.Stupify.App.Controls.MyPullToRefresh;
-
 /// <summary>
 /// Provides event data for RefreshRequested events.
 /// </summary>

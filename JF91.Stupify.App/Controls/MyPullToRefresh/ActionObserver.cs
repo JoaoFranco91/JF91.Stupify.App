@@ -1,7 +1,6 @@
 ﻿using System;
 
 namespace JF91.Stupify.App.Controls.MyPullToRefresh;
-
 internal sealed class ActionObserver<T> : IObserver<T>
 {
     private readonly Action<T> _onNext;

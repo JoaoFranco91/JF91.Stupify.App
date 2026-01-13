@@ -166,6 +166,20 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
         await LoadAsync(nav.PlaylistId, ct);
     }
 
+    public async Task ReloadAsync
+    (
+        CancellationToken ct = default
+    )
+    {
+        if (Playlist is not null)
+        {
+            await LoadAsync
+            (
+                Playlist.Id
+            );
+        }
+    }
+
     public async Task LoadAsync(int playlistId, CancellationToken ct = default)
     {
         Error = null;

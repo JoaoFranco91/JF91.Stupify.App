@@ -15,6 +15,21 @@ public partial class RecentView : UserControl
         
         // Listen to ScrollViewer.ScrollChanged bubbling up from inside the ListBox
         RecentListBox.AddHandler(ScrollViewer.ScrollChangedEvent, OnScrollChanged, RoutingStrategies.Bubble);
+        
+        // Pull-to-refresh: use deferral
+        RootRefresh.RefreshRequested += async (_, e) =>
+        {
+            var deferral = e.GetDeferral();
+            try
+            {
+                if (DataContext is RecentViewModel vm)
+                    await vm.RefreshAsync();
+            }
+            finally
+            {
+                deferral.Complete();
+            }
+        };
     }
     
     private async void OnScrollChanged(object? sender, ScrollChangedEventArgs e)

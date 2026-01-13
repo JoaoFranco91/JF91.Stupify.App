@@ -7,7 +7,6 @@ using Avalonia.Interactivity;
 using Avalonia.Reactive;
 
 namespace JF91.Stupify.App.Controls.MyPullToRefresh;
-
 public class RefreshContainer : ContentControl
 {
     internal const int DefaultPullDimensionSize = 100;

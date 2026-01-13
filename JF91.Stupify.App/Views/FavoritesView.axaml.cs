@@ -1,18 +1,12 @@
-﻿using System;
-using Avalonia;
-using Avalonia.Controls;
+﻿using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
-using JF91.Stupify.App.Controls.MyPullToRefresh;
 using JF91.Stupify.App.ViewModels;
 
 namespace JF91.Stupify.App.Views;
 
 public partial class FavoritesView : UserControl
 {
-    private PullToRefreshBehavior? _ptr;
-    
     public FavoritesView()
     {
         InitializeComponent();

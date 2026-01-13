@@ -8,7 +8,6 @@ using Avalonia.Media;
 using Avalonia.VisualTree;
 
 namespace JF91.Stupify.App.Controls.MyPullToRefresh;
-
 public sealed class PullToRefreshBehavior
 {
     private readonly Control _root;

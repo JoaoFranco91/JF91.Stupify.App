@@ -2,12 +2,12 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.GestureRecognizers;
 using Avalonia.Interactivity;
 using Avalonia.Rendering.Composition;
 using Avalonia.VisualTree;
 
 namespace JF91.Stupify.App.Controls.MyPullToRefresh;
-
 internal class ScrollViewerIRefreshInfoProviderAdapter
 {
     private const int MaxSearchDepth = 10;
@@ -16,7 +16,7 @@ internal class ScrollViewerIRefreshInfoProviderAdapter
     private PullDirection _refreshPullDirection;
     private ScrollViewer? _scrollViewer;
     private RefreshInfoProvider? _refreshInfoProvider;
-    private PullGestureRecognizer? _pullGestureRecognizer;
+    private StupifyPullGestureRecognizer? _pullGestureRecognizer;
     private InputElement? _interactionSource;
     private bool _isVisualizerInteractionSourceAttached;
 
@@ -95,7 +95,11 @@ internal class ScrollViewerIRefreshInfoProviderAdapter
             _interactionSource.RemoveHandler(Gestures.PullGestureEndedEvent, _refreshInfoProvider.InteractingStateExited);
         }
 
-        _refreshInfoProvider = null;
+        _refreshInfoProvider = new RefreshInfoProvider(
+            _refreshPullDirection,
+            refreshVIsualizerSize,
+            ElementComposition.GetElementVisual(adaptee) 
+        );
         _scrollViewer = adaptee;
 
         if (_scrollViewer.Content == null)
@@ -124,9 +128,9 @@ internal class ScrollViewerIRefreshInfoProviderAdapter
             }
         }
 
-        _refreshInfoProvider = new RefreshInfoProvider(_refreshPullDirection, refreshVIsualizerSize, ElementComposition.GetElementVisual(content));
+        //_refreshInfoProvider = new RefreshInfoProvider(_refreshPullDirection, refreshVIsualizerSize, ElementComposition.GetElementVisual(content));
 
-        _pullGestureRecognizer = new PullGestureRecognizer(_refreshPullDirection);
+        _pullGestureRecognizer = new PullToRefreshGestureRecognizer(_refreshPullDirection, _scrollViewer);
 
         if (_interactionSource != null)
         {
@@ -275,6 +279,24 @@ internal class ScrollViewerIRefreshInfoProviderAdapter
             _scrollViewer.PointerPressed -= ScrollViewer_PointerPressed;
             _scrollViewer.PointerReleased -= ScrollViewer_PointerReleased;
             _scrollViewer.ScrollChanged -= ScrollViewer_ScrollChanged;
+        }
+    }
+
+    private class PullToRefreshGestureRecognizer : StupifyPullGestureRecognizer
+    {
+        private readonly WeakReference<ScrollViewer> _sv;
+        
+        public PullToRefreshGestureRecognizer(PullDirection dir, ScrollViewer sv) : base(dir)
+            => _sv = new WeakReference<ScrollViewer>(sv);
+
+        protected override bool CanPullFromTopOverride
+        (
+            Point position,
+            Rect bounds
+        )
+        {
+            // return Target is Avalonia.Controls.ScrollViewer sv && sv.Offset.Y == 0d;
+            return _sv.TryGetTarget(out var sv) && sv.Offset.Y <= 0.5;
         }
     }
 }

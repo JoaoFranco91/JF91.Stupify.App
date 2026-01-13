@@ -17,6 +17,24 @@ public partial class PlaylistDetailsView : UserControl
         
         // ✅ Infinite scroll for playlist tracks
         TracksList.AddHandler(ScrollViewer.ScrollChangedEvent, OnTracksScrollChanged, RoutingStrategies.Bubble);
+        
+        // Pull-to-refresh: use deferral
+        RootRefresh.RefreshRequested += async (_, e) =>
+        {
+            var deferral = e.GetDeferral();
+            try
+            {
+                if (DataContext is PlaylistDetailsViewModel vm)
+                {
+                    if (vm.IsLoading) return;
+                    await vm.ReloadAsync();
+                }
+            }
+            finally
+            {
+                deferral.Complete();
+            }
+        };
     }
     
     private async void OnTracksScrollChanged(object? sender, ScrollChangedEventArgs e)

@@ -2,6 +2,7 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
+using JF91.Stupify.App.ViewModels;
 
 namespace JF91.Stupify.App.Views;
 
@@ -13,6 +14,21 @@ public partial class PlaylistsView : UserControl
         
         // Listen to ScrollViewer.ScrollChanged bubbling up from inside the ListBox
         PlaylistsList.AddHandler(ScrollViewer.ScrollChangedEvent, OnScrollChanged, RoutingStrategies.Bubble);
+        
+        // Pull-to-refresh: use deferral
+        RootRefresh.RefreshRequested += async (_, e) =>
+        {
+            var deferral = e.GetDeferral();
+            try
+            {
+                if (DataContext is PlaylistsViewModel vm)
+                    await vm.LoadAsync();
+            }
+            finally
+            {
+                deferral.Complete();
+            }
+        };
     }
     
     private async void OnScrollChanged(object? sender, ScrollChangedEventArgs e)

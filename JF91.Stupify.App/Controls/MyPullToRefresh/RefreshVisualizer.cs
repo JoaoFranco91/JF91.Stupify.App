@@ -13,7 +13,6 @@ using Avalonia.Rendering.Composition;
 using Avalonia.Rendering.Composition.Animations;
 
 namespace JF91.Stupify.App.Controls.MyPullToRefresh;
-
 public class RefreshVisualizer : ContentControl
 {
     private const float MinimumIndicatorOpacity = 0.4f;

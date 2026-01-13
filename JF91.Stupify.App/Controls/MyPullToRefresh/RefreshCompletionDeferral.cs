@@ -2,7 +2,6 @@
 using System.Threading;
 
 namespace JF91.Stupify.App.Controls.MyPullToRefresh;
-
 public class RefreshCompletionDeferral
 {
     private Action _deferredAction;

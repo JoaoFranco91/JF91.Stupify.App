@@ -20,6 +20,21 @@ public partial class LibraryView : UserControl
         
         // Listen to ScrollViewer.ScrollChanged bubbling up from inside the ListBox
         TracksListBox.AddHandler(ScrollViewer.ScrollChangedEvent, OnScrollChanged, RoutingStrategies.Bubble);
+        
+        // Pull-to-refresh: use deferral
+        RootRefresh.RefreshRequested += async (_, e) =>
+        {
+            var deferral = e.GetDeferral();
+            try
+            {
+                if (DataContext is LibraryViewModel vm)
+                    await vm.LoadAsync();
+            }
+            finally
+            {
+                deferral.Complete();
+            }
+        };
     }
 
     private async void OnScrollChanged(object? sender, ScrollChangedEventArgs e)

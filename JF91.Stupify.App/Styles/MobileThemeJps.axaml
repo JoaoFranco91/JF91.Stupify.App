@@ -5,6 +5,12 @@
   <!-- 1) Theme resources -->
   <Styles.Resources>
     
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <MergeResourceInclude Source="avares://JF91.Stupify.App/Controls/MyPullToRefresh/FluentRefreshTemplates.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+    
     <!-- Flat button template: no Fluent hover/pressed overlay at all -->
     <ControlTheme x:Key="FlatButtonTheme" TargetType="Button">
       <Setter Property="Template">
@@ -541,15 +547,6 @@
     <Setter Property="Height" Value="18"/>
     <Setter Property="CornerRadius" Value="10"/>
   </Style>
-  
-  <!--
-  <Style Selector="Slider.SeekSlider /template/ RepeatButton#PART_IncreaseButton Border">
-    <Setter Property="Height" Value="6"/>
-  </Style>
-  <Style Selector="Slider.SeekSlider /template/ RepeatButton#PART_DecreaseButton Border">
-    <Setter Property="Height" Value="6"/>
-  </Style>
-  -->
   
   <!-- Remaining (unfilled) bar + big hit target -->
   <Style Selector="Slider.SeekSlider /template/ RepeatButton#PART_IncreaseButton">

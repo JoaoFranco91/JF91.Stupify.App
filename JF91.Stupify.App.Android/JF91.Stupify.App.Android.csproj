@@ -12,6 +12,7 @@
         <AndroidMinSdkVersion>33</AndroidMinSdkVersion>
         <AndroidTargetSdkVersion>33</AndroidTargetSdkVersion>
         <AndroidCompileSdkVersion>33</AndroidCompileSdkVersion>
+        <AndroidSdkDirectory>C:\Users\Joao\AppData\Local\Android\Sdk</AndroidSdkDirectory>
         <AndroidUseLatestPlatformSdk>false</AndroidUseLatestPlatformSdk>
     </PropertyGroup>
 
@@ -19,8 +20,8 @@
         <AndroidKeyStore>true</AndroidKeyStore>
         <AndroidSigningKeyStore>stupify-release.keystore</AndroidSigningKeyStore>
         <AndroidSigningKeyAlias>stupify</AndroidSigningKeyAlias>
-        <AndroidSigningStorePass>HaZe6n!rOOt</AndroidSigningStorePass>
-        <AndroidSigningKeyPass>HaZe6n!rOOt</AndroidSigningKeyPass>
+        <AndroidSigningStorePass>root123</AndroidSigningStorePass>
+        <AndroidSigningKeyPass>root123</AndroidSigningKeyPass>
     </PropertyGroup>
 
     <ItemGroup>

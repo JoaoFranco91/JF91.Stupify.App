@@ -221,7 +221,8 @@
               <ListBox.ItemTemplate>
                 <DataTemplate>
                   <!-- Full-row click -->
-                  <Button Background="Transparent"
+                  <Button ClickMode="Release"
+                          Background="Transparent"
                           BorderThickness="0"
                           Padding="0"
                           HorizontalAlignment="Stretch"

@@ -71,7 +71,8 @@
             <DataTemplate x:DataType="vm:TrackRowViewModel">
 
               <!-- Full-row click (Spotify-ish) -->
-              <Button Background="Transparent"
+              <Button ClickMode="Release"
+                      Background="Transparent"
                       BorderThickness="0"
                       Padding="0"
                       HorizontalAlignment="Stretch"
@@ -147,7 +148,8 @@
                       </Grid>
 
                       <!-- Keep your flyout button -->
-                      <Button Classes="IconCircle"
+                      <Button ClickMode="Release"
+                              Classes="IconCircle"
                               Background="Transparent"
                               BorderBrush="Transparent"
                               HorizontalAlignment="Center"

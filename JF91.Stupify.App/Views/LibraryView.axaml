@@ -26,6 +26,7 @@
             <TextBox Classes="SearchBox"
                      Text="{Binding Query}"
                      Watermark="What do you want to listen to?"
+                     Background="#FFFFFFFF"
                      HorizontalAlignment="Stretch">
                 <TextBox.KeyBindings>
                     <KeyBinding Gesture="Enter" Command="{Binding LoadCommand}"/>

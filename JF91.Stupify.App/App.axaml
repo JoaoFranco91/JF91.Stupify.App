@@ -16,6 +16,8 @@
         <converters:TrackInCurrentPlaylistConverter x:Key="TrackInCurrentPlaylistConverter"/>
         <converters:BoolToAddRemoveLabelConverter x:Key="BoolToAddRemoveLabelConverter"/>
         <converters:BoolToAddRemoveIconConverter x:Key="BoolToAddRemoveIconConverter"/>
+        
+        <converters:WatermarkVisibleConverter x:Key="WatermarkVisibleConverter"/>
     </Application.Resources>
 
     <Application.Styles>

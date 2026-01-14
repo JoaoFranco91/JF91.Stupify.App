@@ -50,6 +50,73 @@
       </Setter>
     </ControlTheme>
     
+    <ControlTheme x:Key="SearchTextBoxTheme" TargetType="TextBox">
+
+      <!-- Base visual props -->
+      <Setter Property="Background" Value="#FFFFFFFF"/>
+      <Setter Property="Foreground" Value="#FF000000"/>
+      <Setter Property="CaretBrush" Value="#FF000000"/>
+      <Setter Property="SelectionBrush" Value="#803498DB"/>
+      <Setter Property="BorderBrush" Value="#22000000"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="12"/>
+
+      <!-- IMPORTANT: custom template that keeps Background white in all states -->
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="border"
+                  Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  Padding="{TemplateBinding Padding}">
+
+            <!-- ScrollViewer is required (TextBox uses it internally) -->
+            <ScrollViewer Name="PART_ScrollViewer"
+                          Background="{TemplateBinding Background}"
+                          Padding="{TemplateBinding Padding}"
+                          HorizontalScrollBarVisibility="Hidden"
+                          VerticalScrollBarVisibility="Hidden">
+
+              <!-- Host both text + watermark -->
+              <Grid>
+                <!-- REQUIRED PART -->
+                <TextPresenter Name="PART_TextPresenter"
+                               Text="{TemplateBinding Text}"
+                               Foreground="{StaticResource BrushSurface}"
+                               CaretBrush="{TemplateBinding CaretBrush}"
+                               SelectionBrush="{TemplateBinding SelectionBrush}"
+                               TextAlignment="{TemplateBinding TextAlignment}"
+                               TextWrapping="{TemplateBinding TextWrapping}"
+                               PasswordChar="{TemplateBinding PasswordChar}"
+                               RevealPassword="{TemplateBinding RevealPassword}"
+                               HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                               VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                
+                <!-- Optional but standard -->
+                <TextBlock Name="PART_Watermark"
+                           Text="{TemplateBinding Watermark}"
+                           FontWeight="{TemplateBinding FontWeight}"
+                           Foreground="{TemplateBinding Foreground}"
+                           Opacity="{TemplateBinding Opacity}"
+                           HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                           VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+                  <TextBlock.IsVisible>
+                    <!-- show watermark only when empty and not focused with text -->
+                    <MultiBinding Converter="{StaticResource WatermarkVisibleConverter}">
+                      <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="Text"/>
+                      <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="IsFocused"/>
+                    </MultiBinding>
+                  </TextBlock.IsVisible>
+                </TextBlock>
+              </Grid>
+            </ScrollViewer>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+
+    </ControlTheme>
+    
     <Color x:Key="JpsBlack">#FF0B0B0B</Color>
     <Color x:Key="JpsSurface">#FF141414</Color>
     <Color x:Key="JpsSurface2">#FF1B1B1B</Color>
@@ -270,37 +337,6 @@
   <Style Selector="Button.PlayerAction:pressed">
     <Setter Property="Background" Value="#22FFFFFF"/>
   </Style>
-
-  <Style Selector="TextBox">
-    <Setter Property="FontFamily" Value="{StaticResource SairaCondensed}"/>
-    <Setter Property="CornerRadius" Value="{StaticResource Cr12}"/>
-    <Setter Property="Background" Value="#FFFFFFFF"/>
-    <Setter Property="Foreground" Value="{StaticResource BrushText}"/>
-    <Setter Property="CaretBrush" Value="Black"/>
-    <Setter Property="SelectionBrush" Value="#803498DB"/>
-    <Setter Property="BorderBrush" Value="#22000000"/>
-    <Setter Property="BorderThickness" Value="1"/>
-    <Setter Property="Padding" Value="12,10"/>
-  </Style>
-  
-  <Style Selector="TextBox:pointerover">
-    <Setter Property="Background" Value="#FFFFFFFF"/>
-    <Setter Property="Foreground" Value="{StaticResource BrushText}"/>
-    <Setter Property="BorderBrush" Value="#22000000"/>
-  </Style>
-  
-  <Style Selector="TextBox:focus">
-    <Setter Property="Background" Value="#FFFFFFFF"/>
-    <Setter Property="Foreground" Value="{StaticResource BrushText}"/>
-    <Setter Property="CaretBrush" Value="Black"/>
-    <Setter Property="BorderBrush" Value="#22000000"/>
-  </Style>
-  
-  <Style Selector="TextBox:disabled">
-    <Setter Property="Background" Value="#FFFFFFFF"/>
-    <Setter Property="Foreground" Value="{StaticResource BrushText}"/>
-    <Setter Property="BorderBrush" Value="#FFD0D0D0"/>
-  </Style>
   
   <!-- Search box (white, bigger, with left padding for icon) -->
   <Style Selector="TextBox.SearchBox">
@@ -315,6 +351,7 @@
     <Setter Property="Height" Value="46"/>
     <Setter Property="Foreground" Value="{StaticResource BrushSurface}"/>
     <Setter Property="Padding" Value="44,10,14,10"/>
+    <Setter Property="Theme" Value="{StaticResource SearchTextBoxTheme}"/>
   </Style>
 
   <!-- Optional: nicer watermark color for this box -->

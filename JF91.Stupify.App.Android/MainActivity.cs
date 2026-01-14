@@ -12,6 +12,7 @@ using Avalonia.Android;
 using AndroidNet = Android.Net;
 using JF91.Stupify.App.Android.PlayerWidget;
 using JF91.Stupify.App.Composition;
+using JF91.Stupify.App.Core.Abstractions.App;
 using JF91.Stupify.App.Core.Abstractions.Playback;
 using JF91.Stupify.App.Core.Abstractions.Sharing;
 using JF91.Stupify.App.Core.Abstractions.Shell;
@@ -194,6 +195,16 @@ public class MainActivity : AvaloniaMainActivity<App>
                 catch { }
                 
                 AppServices.GetRequired<IMiniPlayerNotifier>().Hide();
+
+                try
+                {
+                    var closer = AppServices.GetRequired<IAppCloser>();
+                    
+                    closer.FlushReporter();
+                    closer.StopWidget();
+                    closer.KillApp();
+                }
+                catch { }
             }
         }
         catch { }

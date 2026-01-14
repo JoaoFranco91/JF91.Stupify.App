@@ -6,11 +6,66 @@
 	<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 	<application android:label="JF91.Stupify.App" android:icon="@drawable/Icon"
 				 android:usesCleartextTraffic="true">
+
+		<!-- Your Avalonia main activity -->
+		<activity
+				android:name="JF91.Stupify.App.Android.MainActivity"
+				android:exported="true"
+				android:launchMode="singleTask"
+				android:screenOrientation="portrait"
+				android:configChanges="orientation|screenSize|uiMode"
+				android:theme="@style/MyTheme.NoActionBar">
+
+			<!-- Track links -->
+			<intent-filter android:autoVerify="true">
+				<action android:name="android.intent.action.VIEW" />
+				<category android:name="android.intent.category.DEFAULT" />
+				<category android:name="android.intent.category.BROWSABLE" />
+				<data
+						android:scheme="https"
+						android:host="stupifyapp.com"
+						android:pathPrefix="/track" />
+			</intent-filter>
+
+			<!-- Playlist links -->
+			<intent-filter android:autoVerify="true">
+				<action android:name="android.intent.action.VIEW" />
+				<category android:name="android.intent.category.DEFAULT" />
+				<category android:name="android.intent.category.BROWSABLE" />
+				<data
+						android:scheme="https"
+						android:host="stupifyapp.com"
+						android:pathPrefix="/playlist" />
+			</intent-filter>
+
+			<!-- Optional: www host (only if you really use it) -->
+			<intent-filter android:autoVerify="true">
+				<action android:name="android.intent.action.VIEW" />
+				<category android:name="android.intent.category.DEFAULT" />
+				<category android:name="android.intent.category.BROWSABLE" />
+				<data
+						android:scheme="https"
+						android:host="www.stupifyapp.com"
+						android:pathPrefix="/track" />
+			</intent-filter>
+
+			<intent-filter android:autoVerify="true">
+				<action android:name="android.intent.action.VIEW" />
+				<category android:name="android.intent.category.DEFAULT" />
+				<category android:name="android.intent.category.BROWSABLE" />
+				<data
+						android:scheme="https"
+						android:host="www.stupifyapp.com"
+						android:pathPrefix="/playlist" />
+			</intent-filter>
+
+		</activity>
+		
 		<service
 				android:name="crc64bc9b5135ebab1bc6.PlaybackNotificationService"
 				android:exported="false"
 				android:foregroundServiceType="mediaPlayback"
 				android:stopWithTask="true" />
-	</application>
+	</application>	
 </manifest>
 	

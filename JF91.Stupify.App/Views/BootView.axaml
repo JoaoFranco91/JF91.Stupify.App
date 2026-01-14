@@ -2,7 +2,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:JF91.Stupify.App.ViewModels"
              x:Class="JF91.Stupify.App.Views.BootView"
-             x:DataType="vm:BootViewModel">
+             x:DataType="vm:BootViewModel"
+             Background="#FF161616">
 
     <Grid RowDefinitions="*,Auto,*">
         <StackPanel Grid.Row="1" Spacing="12" HorizontalAlignment="Center">

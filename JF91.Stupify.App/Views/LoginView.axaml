@@ -4,7 +4,7 @@
              x:Class="JF91.Stupify.App.Views.LoginView"
              x:DataType="vm:LoginViewModel">
 
-    <ScrollViewer>
+    <ScrollViewer Background="{StaticResource BrushSurface}">
         <StackPanel Margin="24" Spacing="14">
             <TextBlock Text="Login" FontSize="26" FontWeight="Bold"/>
             <TextBlock Text="Sign in to access your library" Opacity="0.7"/>

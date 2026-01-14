@@ -646,7 +646,7 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
 
         if (Playlist.IsPublic)
         {
-            var link = ShareLinkBuilder.Playlist(Playlist.Id);
+            var link = ShareLinkBuilder.PlaylistMessage(Playlist.Id, null, $"🎧 Join Playlist on Stupify: {Playlist.Name}");
             await _share.ShareTextAsync(link, title: $"Share {Playlist.Name}", ct);
             return;
         }

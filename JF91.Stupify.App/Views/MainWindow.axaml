@@ -2,5 +2,6 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="JF91.Stupify.App.Views.MainWindow"
         Icon="/Assets/avalonia-logo.ico"
-        Title="JF91.Stupify.App">
+        Title="Stupify"
+        Background="#FF161616">
 </Window>

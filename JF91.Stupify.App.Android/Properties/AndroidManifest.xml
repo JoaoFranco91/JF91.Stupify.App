@@ -4,7 +4,9 @@
 	<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
 	<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 	<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-	<application android:label="JF91.Stupify.App" android:icon="@drawable/Icon"
+	<application android:label="Stupify"
+				 android:icon="@mipmap/ic_stupify"
+				 android:roundIcon="@mipmap/ic_stupify"
 				 android:usesCleartextTraffic="true">
 
 		<!-- Your Avalonia main activity -->

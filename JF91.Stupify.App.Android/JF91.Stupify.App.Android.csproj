@@ -12,7 +12,6 @@
         <AndroidMinSdkVersion>33</AndroidMinSdkVersion>
         <AndroidTargetSdkVersion>33</AndroidTargetSdkVersion>
         <AndroidCompileSdkVersion>33</AndroidCompileSdkVersion>
-        <AndroidSdkDirectory>C:\Users\Joao\AppData\Local\Android\Sdk</AndroidSdkDirectory>
         <AndroidUseLatestPlatformSdk>false</AndroidUseLatestPlatformSdk>
     </PropertyGroup>
 
@@ -25,8 +24,11 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <AndroidResource Include="Icon.png">
-            <Link>Resources\drawable\Icon.png</Link>
+        <AndroidResource Include="Resources/logo.png">
+            <Link>Resources\drawable\logo.png</Link>
+        </AndroidResource>
+        <AndroidResource Include="Resources/icon.png">
+            <Link>Resources\drawable\icon.png</Link>
         </AndroidResource>
     </ItemGroup>
 

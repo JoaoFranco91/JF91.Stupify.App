@@ -1,0 +1,12 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+       android:insetLeft="96dp"
+       android:insetTop="96dp"
+       android:insetRight="96dp"
+       android:insetBottom="96dp">
+
+    <bitmap
+            android:src="@drawable/logo"
+            android:gravity="center"
+            android:filter="true" />
+</inset>

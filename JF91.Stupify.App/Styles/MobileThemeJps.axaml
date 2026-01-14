@@ -274,11 +274,32 @@
   <Style Selector="TextBox">
     <Setter Property="FontFamily" Value="{StaticResource SairaCondensed}"/>
     <Setter Property="CornerRadius" Value="{StaticResource Cr12}"/>
-    <Setter Property="Background" Value="{StaticResource BrushSurface}"/>
+    <Setter Property="Background" Value="#FFFFFFFF"/>
     <Setter Property="Foreground" Value="{StaticResource BrushText}"/>
-    <Setter Property="BorderBrush" Value="#33FFFFFF"/>
+    <Setter Property="CaretBrush" Value="Black"/>
+    <Setter Property="SelectionBrush" Value="#803498DB"/>
+    <Setter Property="BorderBrush" Value="#22000000"/>
     <Setter Property="BorderThickness" Value="1"/>
     <Setter Property="Padding" Value="12,10"/>
+  </Style>
+  
+  <Style Selector="TextBox:pointerover">
+    <Setter Property="Background" Value="#FFFFFFFF"/>
+    <Setter Property="Foreground" Value="{StaticResource BrushText}"/>
+    <Setter Property="BorderBrush" Value="#22000000"/>
+  </Style>
+  
+  <Style Selector="TextBox:focus">
+    <Setter Property="Background" Value="#FFFFFFFF"/>
+    <Setter Property="Foreground" Value="{StaticResource BrushText}"/>
+    <Setter Property="CaretBrush" Value="Black"/>
+    <Setter Property="BorderBrush" Value="#22000000"/>
+  </Style>
+  
+  <Style Selector="TextBox:disabled">
+    <Setter Property="Background" Value="#FFFFFFFF"/>
+    <Setter Property="Foreground" Value="{StaticResource BrushText}"/>
+    <Setter Property="BorderBrush" Value="#FFD0D0D0"/>
   </Style>
   
   <!-- Search box (white, bigger, with left padding for icon) -->
@@ -308,11 +329,31 @@
   <!-- Search box: focus border color -->
   <Style Selector="TextBox.SearchBox:focus /template/ Border#PART_Border">
     <Setter Property="BorderBrush" Value="{StaticResource BrushGold}"/>
+    <Setter Property="Background" Value="#FFFFFFFF"/>
+  </Style>
+  
+  <Style Selector="TextBox.SearchBox:focus">
+    <Setter Property="BorderBrush" Value="{StaticResource BrushGold}"/>
+    <Setter Property="Background" Value="#FFFFFFFF"/>
+    <Setter Property="Foreground" Value="{StaticResource BrushText}"/>
   </Style>
 
   <!-- Optional: hover border too -->
   <Style Selector="TextBox.SearchBox:pointerover /template/ Border#PART_Border">
     <Setter Property="BorderBrush" Value="{StaticResource BrushGold}"/>
+    <Setter Property="Background" Value="#FFFFFFFF"/>
+  </Style>
+  
+  <Style Selector="TextBox.SearchBox:pointerover">
+    <Setter Property="BorderBrush" Value="{StaticResource BrushGold}"/>
+    <Setter Property="Background" Value="#FFFFFFFF"/>
+    <Setter Property="Foreground" Value="{StaticResource BrushText}"/>
+  </Style>
+  
+  <Style Selector="TextBox.SearchBox:disabled">
+    <Setter Property="Background" Value="#FFFFFFFF"/>
+    <Setter Property="Foreground" Value="{StaticResource BrushText}"/>
+    <Setter Property="BorderBrush" Value="#FFD0D0D0"/>
   </Style>
   
   <!-- Bottom nav item -->

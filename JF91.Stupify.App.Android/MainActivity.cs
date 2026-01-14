@@ -25,7 +25,7 @@ namespace JF91.Stupify.App.Android;
 
 [Activity
 (
-    Label = "JF91.Stupify.App.Android",
+    Label = "Stupify",
     Theme = "@style/MyTheme.NoActionBar",
     Icon = "@drawable/icon",
     MainLauncher = true,

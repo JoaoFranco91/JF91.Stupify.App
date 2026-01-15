@@ -254,7 +254,7 @@ public sealed class PlaybackNotificationService : Service
         var cover = AndroidGraphics.BitmapFactory.DecodeResource(Resources, Resource.Drawable.logo_player);
 
         var builder = new NotificationCompat.Builder(this, ChannelId)
-            .SetSmallIcon(Resource.Drawable.barlogo_v2)
+            .SetSmallIcon(Resource.Drawable.barlogo_v3)
             .SetLargeIcon(cover)
             .SetContentTitle(title)
             .SetContentText(artist)
@@ -331,7 +331,7 @@ public sealed class PlaybackNotificationService : Service
         var cover = AndroidGraphics.BitmapFactory.DecodeResource(Resources, Resource.Drawable.icon);
 
         var n = new NotificationCompat.Builder(this, ChannelId)
-            .SetSmallIcon(Resource.Drawable.barlogo_v2)
+            .SetSmallIcon(Resource.Drawable.barlogo_v3)
             .SetLargeIcon(cover)
             .SetContentTitle("Stupify")
             .SetContentText("Preparing playback…")

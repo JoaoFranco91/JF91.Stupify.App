@@ -601,6 +601,12 @@
                      Padding="0"
                      ScrollViewer.VerticalScrollBarVisibility="Auto"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+              
+              <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <VirtualizingStackPanel />
+                </ItemsPanelTemplate>
+              </ListBox.ItemsPanel>
 
               <ListBox.ItemTemplate>
                 <DataTemplate>
@@ -698,6 +704,13 @@
                      CornerRadius="0,0,14,14"
                      ScrollViewer.VerticalScrollBarVisibility="Auto"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+              
+              <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <VirtualizingStackPanel />
+                </ItemsPanelTemplate>
+              </ListBox.ItemsPanel>
+              
               <ListBox.ItemTemplate>
                 <DataTemplate>
                   <Border Padding="10" Margin="0" CornerRadius="0" Background="#10101010">
@@ -967,6 +980,13 @@
                        Padding="0"
                        ScrollViewer.VerticalScrollBarVisibility="Auto"
                        ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                
+                <ListBox.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <VirtualizingStackPanel />
+                  </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                
                 <ListBox.ItemTemplate>
                   <DataTemplate>
                     <Border Padding="10"
@@ -1158,8 +1178,14 @@
                            Padding="0"
                            ScrollViewer.VerticalScrollBarVisibility="Auto"
                            ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    
+                    <ListBox.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <VirtualizingStackPanel />
+                      </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
 
-                      <ListBox.ItemTemplate>
+                    <ListBox.ItemTemplate>
                           <DataTemplate>
                               <Border Padding="10"
                                       Margin="0"
@@ -1342,8 +1368,14 @@
                            Padding="0"
                            ScrollViewer.VerticalScrollBarVisibility="Auto"
                            ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    
+                    <ListBox.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <VirtualizingStackPanel />
+                      </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
 
-                      <ListBox.ItemTemplate>
+                    <ListBox.ItemTemplate>
                           <DataTemplate>
                               <Border Padding="0"
                                       Margin="0"

@@ -166,13 +166,32 @@
       avares://JF91.Stupify.App/Assets/Fonts/SairaCondensed/SairaCondensed-Regular.ttf#SairaCondensed
     </FontFamily>
     
-    <converters:PlayingTrackToBrushConverter x:Key="PlayingTrackToBrush"
-                                             Normal="{StaticResource BrushText}"
-                                             Playing="{StaticResource BrushGold}"/>
-    <converters:BoolToBrushConverter x:Key="PlayingRowBackgroundConverter"
-                          TrueBrush="#960F0F0F"
-                          FalseBrush="Transparent"/>
+    <converters:BoolToBrushConverter 
+      x:Key="PlayingRowBackgroundConverter"
+      TrueBrush="#960F0F0F"
+      FalseBrush="Transparent"/>
+    
+    <converters:PlayingTrackToBrushConverter 
+      x:Key="PlayingTrackToBrush"
+      Normal="{StaticResource BrushText}"
+      Playing="{StaticResource BrushGold}"/>
+    
+    <converters:PlayingTrackToBoolConverter 
+      x:Key="PlayingTrackToBool" />
+    
+    
+    <converters:PlayingTrackAndIsPlayingToOpacityConverter
+      x:Key="EqAnimOpacity"
+      TrueValue="1"
+      FalseValue="0"
+      Invert="False"/>
 
+    <!-- Opacity for static paused layer: inverse of above -->
+    <converters:PlayingTrackAndIsPlayingToOpacityConverter
+      x:Key="EqPausedOpacity"
+      TrueValue="1"
+      FalseValue="0"
+      Invert="True"/>
     
     <!-- Override Fluent accent color (focus border, selection accents, etc.) -->
     <Color x:Key="SystemAccentColor">#CCAF5F</Color>
@@ -686,5 +705,58 @@
   <Style Selector="Slider.SeekSlider /template/ Track#PART_Track">
     <Setter Property="Margin" Value="0"/>
   </Style>
+  
+  <Style Selector="Border.EqBar">
+    <Setter Property="Width" Value="3"/>
+    <Setter Property="CornerRadius" Value="2"/>
+    <Setter Property="Background" Value="{StaticResource BrushGold}"/>
+    <Setter Property="VerticalAlignment" Value="Bottom"/>
+    <Setter Property="Height" Value="2"/>
+  </Style>
+  
+  <Style Selector="Border.EqFade">
+    <Setter Property="Opacity" Value="0"/>
+    <Setter Property="Transitions">
+      <Transitions>
+        <DoubleTransition Property="Opacity" Duration="0:0:0.50"/>
+      </Transitions>
+    </Setter>
+  </Style>
+  
+  <Style Selector="Border.EqBar.Eq1">
+    <Style.Animations>
+      <Animation Duration="0:0:0.55" IterationCount="Infinite" PlaybackDirection="Alternate">
+        <KeyFrame Cue="0%"><Setter Property="Height" Value="4"/></KeyFrame>
+        <KeyFrame Cue="50%"><Setter Property="Height" Value="14"/></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Height" Value="7"/></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+
+  <Style Selector="Border.EqBar.Eq2">
+    <Style.Animations>
+      <Animation Duration="0:0:0.42" IterationCount="Infinite" PlaybackDirection="Alternate">
+        <KeyFrame Cue="0%"><Setter Property="Height" Value="5"/></KeyFrame>
+        <KeyFrame Cue="50%"><Setter Property="Height" Value="12"/></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Height" Value="6"/></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+
+  <Style Selector="Border.EqBar.Eq3">
+    <Style.Animations>
+      <Animation Duration="0:0:0.62" IterationCount="Infinite" PlaybackDirection="Alternate">
+        <KeyFrame Cue="0%"><Setter Property="Height" Value="3"/></KeyFrame>
+        <KeyFrame Cue="50%"><Setter Property="Height" Value="13"/></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Height" Value="8"/></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+
+
+
+
+
+
 
 </Styles>

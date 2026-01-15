@@ -238,6 +238,12 @@
                  Margin="0"
                  ScrollViewer.VerticalScrollBarVisibility="Auto"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          
+          <ListBox.ItemsPanel>
+            <ItemsPanelTemplate>
+              <VirtualizingStackPanel />
+            </ItemsPanelTemplate>
+          </ListBox.ItemsPanel>
 
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:TrackRowViewModel">
@@ -257,12 +263,131 @@
                         CornerRadius="0"
                         Background="#10101010">
 
-                  <Grid ColumnDefinitions="*,Auto"
+                  <Grid ColumnDefinitions="Auto,*,Auto"
+                        RowDefinitions="*"
                         ColumnSpacing="10"
                         Margin="12">
+                    
+                    <!-- Equalizer Animation -->
+                    <Border Grid.Column="0" Width="18" HorizontalAlignment="Left" VerticalAlignment="Center">
+                      <Border.IsVisible>
+                        <MultiBinding Converter="{StaticResource PlayingTrackToBool}">
+                          <Binding Path="$parent[ListBox].DataContext.Player.CurrentTrackId"/>
+                          <Binding Path="Track.Id"/>
+                        </MultiBinding>
+                      </Border.IsVisible>
+
+                      <!-- Fixed slot prevents layout bouncing -->
+                      <Border Width="18"
+                              Height="14"
+                              VerticalAlignment="Center"
+                              HorizontalAlignment="Left"
+                              ClipToBounds="True">
+
+                        <!-- Bottom aligned so bars grow up only -->
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="2"
+                                    VerticalAlignment="Bottom"
+                                    HorizontalAlignment="Left">
+
+                          <StackPanel Orientation="Horizontal"
+                                    Spacing="2"
+                                    VerticalAlignment="Bottom"
+                                    HorizontalAlignment="Left">
+
+                            <!-- Bar 1 -->
+                            <Grid>
+                                <!-- Paused/static bar -->
+                                <Border Classes="EqBar EqFade"
+                                        Height="2"
+                                        VerticalAlignment="Bottom">
+                                    
+                                    <Border.Opacity>
+                                        <MultiBinding Converter="{StaticResource EqPausedOpacity}">
+                                            <Binding Path="$parent[ListBox].DataContext.Player.CurrentTrackId"/>
+                                            <Binding Path="Track.Id"/>
+                                            <Binding Path="$parent[ListBox].DataContext.Player.IsPlaying"/>
+                                        </MultiBinding>
+                                    </Border.Opacity>
+                                </Border>
+
+                                <!-- Playing/animated bar -->
+                                <Border Classes="EqBar Eq2 EqFade"
+                                        VerticalAlignment="Bottom">
+                                    <Border.Opacity>
+                                        <MultiBinding Converter="{StaticResource EqAnimOpacity}">
+                                            <Binding Path="$parent[ListBox].DataContext.Player.CurrentTrackId"/>
+                                            <Binding Path="Track.Id"/>
+                                            <Binding Path="$parent[ListBox].DataContext.Player.IsPlaying"/>
+                                        </MultiBinding>
+                                    </Border.Opacity>
+                                </Border>
+                            </Grid>
+
+                            <!-- Bar 2 -->
+                            <Grid>
+                                <!-- Paused/static bar -->
+                                <Border Classes="EqBar EqFade"
+                                        Height="2"
+                                        VerticalAlignment="Bottom">
+                                    <Border.Opacity>
+                                        <MultiBinding Converter="{StaticResource EqPausedOpacity}">
+                                            <Binding Path="$parent[ListBox].DataContext.Player.CurrentTrackId"/>
+                                            <Binding Path="Track.Id"/>
+                                            <Binding Path="$parent[ListBox].DataContext.Player.IsPlaying"/>
+                                        </MultiBinding>
+                                    </Border.Opacity>
+                                </Border>
+
+                                <!-- Playing/animated bar -->
+                                <Border Classes="EqBar Eq2 EqFade"
+                                        VerticalAlignment="Bottom">
+                                    <Border.Opacity>
+                                        <MultiBinding Converter="{StaticResource EqAnimOpacity}">
+                                            <Binding Path="$parent[ListBox].DataContext.Player.CurrentTrackId"/>
+                                            <Binding Path="Track.Id"/>
+                                            <Binding Path="$parent[ListBox].DataContext.Player.IsPlaying"/>
+                                        </MultiBinding>
+                                    </Border.Opacity>
+                                </Border>
+                            </Grid>
+
+                            <!-- Bar 3 -->
+                            <Grid>
+                                <!-- Paused/static bar -->
+                                <Border Classes="EqBar EqFade"
+                                        Height="2"
+                                        VerticalAlignment="Bottom">
+                                    <Border.Opacity>
+                                        <MultiBinding Converter="{StaticResource EqPausedOpacity}">
+                                            <Binding Path="$parent[ListBox].DataContext.Player.CurrentTrackId"/>
+                                            <Binding Path="Track.Id"/>
+                                            <Binding Path="$parent[ListBox].DataContext.Player.IsPlaying"/>
+                                        </MultiBinding>
+                                    </Border.Opacity>
+                                </Border>
+
+                                <!-- Playing/animated bar -->
+                                <Border Classes="EqBar Eq3 EqFade"
+                                        VerticalAlignment="Bottom">
+                                    <Border.Opacity>
+                                        <MultiBinding Converter="{StaticResource EqAnimOpacity}">
+                                            <Binding Path="$parent[ListBox].DataContext.Player.CurrentTrackId"/>
+                                            <Binding Path="Track.Id"/>
+                                            <Binding Path="$parent[ListBox].DataContext.Player.IsPlaying"/>
+                                        </MultiBinding>
+                                    </Border.Opacity>
+                                </Border>
+                            </Grid>
+
+                        </StackPanel>
+
+                        </StackPanel>
+                      </Border>
+                    </Border>
 
                     <!-- Left: Title + Artist -->
-                    <StackPanel Grid.Column="0"
+                    <StackPanel Grid.Column="1"
                                 Spacing="2"
                                 VerticalAlignment="Center">
 
@@ -288,7 +413,7 @@
                     </StackPanel>
 
                     <!-- Right: badges + menu -->
-                    <StackPanel Grid.Column="1"
+                    <StackPanel Grid.Column="2"
                                 Orientation="Horizontal"
                                 VerticalAlignment="Center">
 

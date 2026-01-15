@@ -197,27 +197,43 @@
               RowDefinitions="Auto,Auto,Auto,Auto"
               ColumnSpacing="12">
 
-            <!-- LEFT: track text (4 lines) -->
-            <TextBlock Grid.Row="0" Grid.Column="0"
-                       Text="{Binding Track.Title}"
-                       FontSize="22"
-                       FontWeight="Bold"
-                       TextWrapping="Wrap"/>
+            <!-- LEFT: swipe area (wraps the 4 lines) -->
+            <Border Grid.Row="0"
+                    Grid.RowSpan="4"
+                    Grid.Column="0"
+                    Name="TrackInfoGestureHost"
+                    Background="Transparent"
+                    Padding="0"
+                    HorizontalAlignment="Stretch"
+                    VerticalAlignment="Top"
+                    ZIndex="999999">
 
-            <TextBlock Grid.Row="1" Grid.Column="0"
-                       Text="{Binding Track.Artist}"
-                       Opacity="0.8"
-                       FontSize="16"/>
+                <Border.GestureRecognizers>
+                    <!-- swipe left => next -->
+                    <PullGestureRecognizer PullDirection="RightToLeft" />
+                    <!-- swipe right => previous -->
+                    <PullGestureRecognizer PullDirection="LeftToRight" />
+                </Border.GestureRecognizers>
 
-            <TextBlock Grid.Row="2" Grid.Column="0"
-                       Text="{Binding Track.Album}"
-                       Opacity="0.7"
-                       FontSize="14"/>
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{Binding Track.Title}"
+                               FontSize="22"
+                               FontWeight="Bold"
+                               TextWrapping="Wrap"/>
 
-            <TextBlock Grid.Row="3" Grid.Column="0"
-                       Text="{Binding Track.Genre}"
-                       Opacity="0.6"
-                       FontSize="12"/>
+                    <TextBlock Text="{Binding Track.Artist}"
+                               Opacity="0.8"
+                               FontSize="16"/>
+
+                    <TextBlock Text="{Binding Track.Album}"
+                               Opacity="0.7"
+                               FontSize="14"/>
+
+                    <TextBlock Text="{Binding Track.Genre}"
+                               Opacity="0.6"
+                               FontSize="12"/>
+                </StackPanel>
+            </Border>
 
             <!-- RIGHT: fixed vertical icon rail (spans all 4 rows) -->
             <Grid Grid.Row="0" Grid.RowSpan="4" Grid.Column="1"

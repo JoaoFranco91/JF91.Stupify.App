@@ -1501,28 +1501,35 @@
           </Border.Transitions>
 
           <StackPanel Spacing="14">
-            <TextBlock Text="Exit app?"
+            <TextBlock Text="Confirm exit Stupify?"
                        FontSize="18"
                        FontWeight="SemiBold"/>
 
             <TextBlock Text="Do you want to close Stupify completely?"
                        Opacity="0.8"/>
 
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="15">
               <Button Grid.Column="0"
-                      Classes="Pill"
-                      Command="{Binding ExitApp.CloseCommand}">
-                <TextBlock Text="No"/>
-              </Button>
-
-              <Button Grid.Column="1"
-                      Classes="Pill"
-                      Background="{StaticResource BrushGold}"
-                      Command="{Binding ExitApp.ConfirmExitCommand}">
-                <TextBlock Text="Yes"
-                           Foreground="{StaticResource BrushSurface}"
-                           FontWeight="SemiBold"/>
-              </Button>
+                      HorizontalAlignment="Right"
+                      Classes="IconCircle"
+                      FontSize="24"
+                      Content="&#xF00D;"
+                      FontFamily="{StaticResource FaLight}"
+                      Command="{Binding ExitApp.CloseCommand}"
+                      VerticalContentAlignment="Center"
+                      HorizontalContentAlignment="Center"
+                      Margin="0,15,0,0"/>
+                
+                <Button Grid.Column="1"
+                        HorizontalAlignment="Left"
+                        Classes="IconCircle"
+                        FontSize="24"
+                        Content="&#xF00C;"
+                        FontFamily="{StaticResource FaLight}"
+                        Command="{Binding ExitApp.ConfirmExitCommand}"
+                        VerticalContentAlignment="Center"
+                        HorizontalContentAlignment="Center"
+                        Margin="0,15,0,0"/>
             </Grid>
           </StackPanel>
 

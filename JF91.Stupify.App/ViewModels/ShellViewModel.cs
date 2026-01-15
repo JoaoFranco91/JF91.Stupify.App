@@ -376,6 +376,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigator
         if (IsMembersSheetPresented)     { CloseMembersSheetCommand.Execute(null); return true; }
         if (IsInvitesSheetPresented)     { CloseInvitesSheetCommand.Execute(null); return true; }
         if (IsAddToPlaylistSheetPresented){ CloseAddToPlaylistSheetCommand.Execute(null); return true; }
+        if (AddToPlaylist.IsModalOpen)   { AddToPlaylist.CloseCommand.Execute(null); return true; }
         if (IsCreatePlaylistSheetPresented){ CloseCreatePlaylistSheetCommand.Execute(null); return true; }
         if (IsPlayerSheetPresented)      { ClosePlayerSheetCommand.Execute(null); return true; }
 

@@ -1,12 +1,17 @@
 ﻿using System;
 using System.Threading;
 using Android.App;
+using Android.Media;
 using AndroidContent = Android.Content;
 using Android.OS;
 using AndroidX.Core.App;
 using Android.Support.V4.Media;
 using Android.Support.V4.Media.Session;
+using AndroidX.Core.Graphics.Drawable;
+using Avalonia.Controls.Shapes;
+using Avalonia.Platform;
 using AndroidXMedia = AndroidX.Media.App;
+using AndroidGraphics = Android.Graphics;
 using JF91.Stupify.App.Composition;
 using JF91.Stupify.App.Core.Abstractions.App;
 using JF91.Stupify.App.Core.Abstractions.Playback;
@@ -245,9 +250,12 @@ public sealed class PlaybackNotificationService : Service
             ? global::Android.Resource.Drawable.IcMediaPause 
             : global::Android.Resource.Drawable.IcMediaPlay;
         var playPauseTitle = isPlaying ? "Pause" : "Play";
+        
+        var cover = AndroidGraphics.BitmapFactory.DecodeResource(Resources, Resource.Drawable.logo_player);
 
         var builder = new NotificationCompat.Builder(this, ChannelId)
-            .SetSmallIcon(global::Android.Resource.Drawable.IcMenuGallery) // adjust if needed
+            .SetSmallIcon(global::Android.Resource.Drawable.IcMenuGallery)
+            .SetLargeIcon(cover)
             .SetContentTitle(title)
             .SetContentText(artist)
             .SetContentIntent(openPending)
@@ -263,6 +271,7 @@ public sealed class PlaybackNotificationService : Service
             .AddAction(playPauseIcon, playPauseTitle, playPausePending)
             .AddAction(global::Android.Resource.Drawable.IcMediaNext, "Next", nextPending)
             .AddAction(global::Android.Resource.Drawable.IcMenuCloseClearCancel, "Close", exitPending);
+
         
         builder.SetPriority((int)NotificationPriority.Max);
 
@@ -318,9 +327,12 @@ public sealed class PlaybackNotificationService : Service
     private Notification BuildPlaceholderNotification()
     {
         EnsureChannel();
+        
+        var cover = AndroidGraphics.BitmapFactory.DecodeResource(Resources, Resource.Drawable.icon);
 
         var n = new NotificationCompat.Builder(this, ChannelId)
             .SetSmallIcon(global::Android.Resource.Drawable.IcMenuGallery)
+            .SetLargeIcon(cover)
             .SetContentTitle("Stupify")
             .SetContentText("Preparing playback…")
             .SetOnlyAlertOnce(true)
@@ -329,6 +341,7 @@ public sealed class PlaybackNotificationService : Service
             .SetAutoCancel(false)
             .SetSilent(true)
             .Build();
+
         
         return n;
     }

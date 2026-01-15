@@ -30,6 +30,9 @@
         <AndroidResource Include="Resources/icon.png">
             <Link>Resources\drawable\icon.png</Link>
         </AndroidResource>
+        <AndroidResource Include="Resources/logo_player.png">
+            <Link>Resources\drawable\logo_player.png</Link>
+        </AndroidResource>
     </ItemGroup>
 
     <ItemGroup>

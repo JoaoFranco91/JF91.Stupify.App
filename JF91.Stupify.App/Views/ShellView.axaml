@@ -106,8 +106,12 @@
 
     <!--  ==== INIT: Header ==== -->
     <Border Grid.Row="0" 
-            Background="{StaticResource BrushSurface}" 
-            Padding="3,3,3,10"
+            Background="#CC0F0F0F" 
+            BorderThickness="0,0,0,2"
+            BorderBrush="{StaticResource JpsGold}"
+            Padding="7"
+            Margin="0,0,0,10"
+            CornerRadius="0,0,10,10"
             HorizontalAlignment="Stretch">
       <DockPanel>
         <StackPanel HorizontalAlignment="Left">

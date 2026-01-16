@@ -5,7 +5,7 @@
              x:DataType="vm:TrackDetailsViewModel"
              x:CompileBindings="False">
 
-    <StackPanel Margin="16" Spacing="12">
+    <StackPanel Margin="15,0,15, 0" Spacing="12">
 
         <!-- TOP: Back button only -->
         <Grid ColumnDefinitions="Auto,*">

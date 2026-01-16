@@ -35,7 +35,7 @@
 
     <!-- ===== Header (UPDATED) ===== -->
     <Grid Grid.Row="0"
-          Margin="15,10,15,10"
+          Margin="15,0,15,10"
           ColumnDefinitions="Auto,*,Auto"
           ColumnSpacing="10"
           IsVisible="{Binding Playlist, Converter={x:Static ObjectConverters.IsNotNull}}">

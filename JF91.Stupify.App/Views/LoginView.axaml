@@ -1,6 +1,7 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:JF91.Stupify.App.ViewModels"
+             xmlns:li="using:LoadingIndicators.Avalonia"
              x:Class="JF91.Stupify.App.Views.LoginView"
              x:DataType="vm:LoginViewModel">
 
@@ -34,7 +35,12 @@
                         Width="140"/>
             </Grid>
 
-            <ProgressBar IsVisible="{Binding IsBusy}" IsIndeterminate="True"/>
+            <li:LoadingIndicator IsVisible="{Binding IsBusy}"
+                                 Mode="Wave" 
+                                 SpeedRatio="0.8" 
+                                 Foreground="{StaticResource BrushGold}"
+                                 Width="100"
+                                 Margin="0,10,0,0"/>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

@@ -6,7 +6,7 @@
              x:CompileBindings="False">
 
   <ScrollViewer>
-    <StackPanel Margin="16" Spacing="12" MaxWidth="720">
+    <StackPanel Margin="15,5,15, 0" Spacing="12" MaxWidth="720">
 
       <TextBlock Text="Profile" FontSize="20" FontWeight="SemiBold"/>
 
@@ -20,51 +20,110 @@
 
       <ProgressBar IsVisible="{Binding IsBusy}" IsIndeterminate="True" Height="4"/>
       
+      <!-- Divider before account details -->
+      <Border Height="1"
+              Background="#22FFFFFF"
+              Margin="2,4"/>
+
+      <!-- ===================== Account details ===================== -->
+      <Border Background="#10101010" CornerRadius="12" Padding="12">
+        <StackPanel Spacing="10">
+
+          <!-- Header row: centered title + right icon button -->
+          <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+            <!-- left spacer keeps title truly centered -->
+            <Border Grid.Column="0" Width="42" Background="Transparent"/>
+
+            <TextBlock Grid.Column="1"
+                       Text="Account details"
+                       FontWeight="SemiBold"
+                       FontSize="24"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"/>
+
+            <!-- Save icon (right aligned) -->
+            <Button Grid.Column="2"
+                    Classes="IconCircle"
+                    Width="42"
+                    Height="42"
+                    FontSize="18"
+                    Content="&#xF0C7;"
+                    FontFamily="{StaticResource FaLight}"
+                    Command="{Binding SaveProfileCommand}"
+                    IsEnabled="{Binding !IsBusy}"
+                    HorizontalAlignment="Right"
+                    VerticalContentAlignment="Center"
+                    HorizontalContentAlignment="Center"/>
+          </Grid>
+
+          <TextBlock Text="First name"/>
+          <TextBox Text="{Binding FirstName}" Height="30"/>
+
+          <TextBlock Text="Last name"/>
+          <TextBox Text="{Binding LastName}" Height="30"/>
+
+          <TextBlock Text="Email"/>
+          <TextBox Text="{Binding Email}" Height="30"/>
+
+        </StackPanel>
+      </Border>
+
+      <!-- Divider between sections -->
+      <Border Height="1"
+              Background="#22FFFFFF"
+              Margin="2,4"/>
+
+      <!-- ===================== Change password ===================== -->
+      <Border Background="#10101010" CornerRadius="12" Padding="12">
+        <StackPanel Spacing="10">
+
+          <!-- Header row: centered title + right icon button -->
+          <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+            <!-- left spacer keeps title truly centered -->
+            <Border Grid.Column="0" Width="42" Background="Transparent"/>
+
+            <TextBlock Grid.Column="1"
+                       Text="Change password"
+                       FontWeight="SemiBold"
+                       FontSize="24"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"/>
+
+            <!-- Save icon (right aligned) -->
+            <Button Grid.Column="2"
+                    Classes="IconCircle"
+                    Width="42"
+                    Height="42"
+                    FontSize="18"
+                    Content="&#xF0C7;"
+                    FontFamily="{StaticResource FaLight}"
+                    Command="{Binding ChangePasswordCommand}"
+                    IsEnabled="{Binding !IsBusy}"
+                    HorizontalAlignment="Right"
+                    VerticalContentAlignment="Center"
+                    HorizontalContentAlignment="Center"/>
+          </Grid>
+
+          <TextBlock Text="Current password"/>
+          <TextBox Text="{Binding CurrentPassword}" PasswordChar="●" Height="30"/>
+
+          <TextBlock Text="New password"/>
+          <TextBox Text="{Binding NewPassword}" PasswordChar="●" Height="30"/>
+
+          <TextBlock Text="Confirm new password"/>
+          <TextBox Text="{Binding ConfirmNewPassword}" PasswordChar="●" Height="30"/>
+
+        </StackPanel>
+      </Border>
+
+      <!-- Divider before logout -->
+      <Border Height="1"
+              Background="#22FFFFFF"
+              Margin="2,4"/>
+
       <Button Content="Logout"
               Classes="Ghost"
               Command="{Binding LogoutCommand}" />
-
-      <!-- Profile info -->
-      <Border Background="#10101010" CornerRadius="12" Padding="12">
-        <StackPanel Spacing="8">
-          <TextBlock Text="Account details" FontWeight="SemiBold"/>
-
-          <TextBlock Text="First name"/>
-          <TextBox Text="{Binding FirstName}"/>
-
-          <TextBlock Text="Last name"/>
-          <TextBox Text="{Binding LastName}"/>
-
-          <TextBlock Text="Email"/>
-          <TextBox Text="{Binding Email}"/>
-
-          <Button Content="Save profile"
-                  Command="{Binding SaveProfileCommand}"
-                  Height="40"
-                  IsEnabled="{Binding !IsBusy}"/>
-        </StackPanel>
-      </Border>
-
-      <!-- Password -->
-      <Border Background="#10101010" CornerRadius="12" Padding="12">
-        <StackPanel Spacing="8">
-          <TextBlock Text="Change password" FontWeight="SemiBold"/>
-
-          <TextBlock Text="Current password"/>
-          <TextBox Text="{Binding CurrentPassword}" PasswordChar="●"/>
-
-          <TextBlock Text="New password"/>
-          <TextBox Text="{Binding NewPassword}" PasswordChar="●"/>
-
-          <TextBlock Text="Confirm new password"/>
-          <TextBox Text="{Binding ConfirmNewPassword}" PasswordChar="●"/>
-
-          <Button Content="Change password"
-                  Command="{Binding ChangePasswordCommand}"
-                  Height="40"
-                  IsEnabled="{Binding !IsBusy}"/>
-        </StackPanel>
-      </Border>
 
     </StackPanel>
   </ScrollViewer>

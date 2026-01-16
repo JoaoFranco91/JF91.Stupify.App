@@ -6,8 +6,7 @@
 
     <ScrollViewer Background="{StaticResource BrushSurface}">
         <StackPanel Margin="24" Spacing="14">
-            <TextBlock Text="Login" FontSize="26" FontWeight="Bold"/>
-            <TextBlock Text="Sign in to access your library" Opacity="0.7"/>
+            <TextBlock Text="Login to access Stupify" FontSize="26" FontWeight="Bold"/>
 
             <TextBlock Text="Email" Margin="0,10,0,0"/>
             <TextBox Text="{Binding Email}" Watermark="you@email.com"/>
@@ -20,15 +19,22 @@
                 <TextBlock Text="{Binding Error}" TextWrapping="Wrap"/>
             </Border>
 
-            <StackPanel Orientation="Horizontal" Spacing="10">
-                <Button Content="Login" Command="{Binding LoginCommand}" Width="120"/>
-                <Button Content="Create account" Command="{Binding GoCreateAccountCommand}" Width="140"/>
-            </StackPanel>
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10" HorizontalAlignment="Stretch">
+                <Button Grid.Column="0" 
+                        Content="Login" 
+                        Command="{Binding LoginCommand}" 
+                        HorizontalAlignment="Right" 
+                        HorizontalContentAlignment="Center"
+                        Width="140"/>
+                <Button Grid.Column="1" 
+                        Content="Create account" 
+                        Command="{Binding GoCreateAccountCommand}" 
+                        HorizontalAlignment="Left" 
+                        HorizontalContentAlignment="Center"
+                        Width="140"/>
+            </Grid>
 
             <ProgressBar IsVisible="{Binding IsBusy}" IsIndeterminate="True"/>
-
-            <TextBlock Text="Tip: use the same credentials as your backend accounts."
-                       Opacity="0.6" FontSize="12"/>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

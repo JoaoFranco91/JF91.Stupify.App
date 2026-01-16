@@ -15,8 +15,8 @@ public sealed partial class LoginViewModel : ViewModelBase
     private readonly INavigationService _nav;
     private readonly IDeepLinkRouter _deepLinks;
 
-    [ObservableProperty] private string _email = "joaofranco1991@gmail.com";
-    [ObservableProperty] private string _password = "ChangeMe!";
+    [ObservableProperty] private string _email = "";
+    [ObservableProperty] private string _password = "";
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private string? _error;
 

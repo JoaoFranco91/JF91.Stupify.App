@@ -6,288 +6,317 @@
              x:DataType="vm:PlayerViewModel"
              KeyDown="OnKeyDown"
              Focusable="True">
-
-    <DockPanel Margin="0" 
-               LastChildFill="True"
-               HorizontalAlignment="Stretch"
-               VerticalAlignment="Stretch"> 
-
-        <!-- Top bar -->
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10">
-            <Button Content="← Back"
-                    Command="{Binding BackCommand}"
-                    Height="42"
-                    IsVisible="{Binding ShowBack}"/>
-        </StackPanel>
+    
+    <!-- Root container so we can swap "Player UI" vs "Nothing playing" -->
+    <Grid>
         
-        <!-- ===== FIXED Bottom Actions (pinned to screen bottom) ===== -->
-        <Border DockPanel.Dock="Bottom"
-                Background="#0F0F0F0F"
-                Padding="0"
-                CornerRadius="0"
-                BorderBrush="#22FFFFFF"
-                BorderThickness="0,1,0,0">
+        <!-- ===== Placeholder (Track == null) ===== -->
+        <Border IsVisible="{Binding Track, Converter={x:Static ObjectConverters.IsNull}}"
+                Background="Transparent"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch">
+            <StackPanel HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Spacing="10"
+                        Margin="24">
 
-            <Grid ColumnDefinitions="*,*,*" HorizontalAlignment="Stretch">
+                <TextBlock Text="Nothing is being played."
+                           FontSize="18"
+                           FontWeight="SemiBold"
+                           HorizontalAlignment="Center"/>
 
-                <Button Grid.Column="0" Classes="PlayerAction" Command="{Binding ShareCommand}">
-                    <StackPanel Spacing="2" HorizontalAlignment="Center">
-                        <TextBlock FontFamily="{StaticResource FaLight}" Text="&#xF1E0;" FontSize="18" HorizontalAlignment="Center"/>
-                        <TextBlock Text="Share" FontSize="12" FontWeight="Bold" HorizontalAlignment="Center"/>
-                    </StackPanel>
-                </Button>
-                
-                <Button Grid.Column="1" Classes="PlayerAction" Command="{Binding CyclePlaybackModeCommand}">
-                    <StackPanel Spacing="2" HorizontalAlignment="Center">
-                        <TextBlock FontFamily="{StaticResource FaLight}"
-                                   Text="{Binding ModeIconGlyph}"
-                                   FontSize="18"
-                                   Foreground="{Binding ModeBrush}"
-                                   HorizontalAlignment="Center"/>
-                        <TextBlock Text="{Binding ModeText}"
-                                   FontSize="12"
-                                   FontWeight="Bold"
-                                   Foreground="{Binding ModeBrush}"
-                                   HorizontalAlignment="Center"/>
-                    </StackPanel>
-                </Button>
-
-                <Button Grid.Column="2" Classes="PlayerAction" Command="{Binding CreatePlaylistCommand}">
-                    <StackPanel Spacing="2" HorizontalAlignment="Center">
-                        <TextBlock FontFamily="{StaticResource FaLight}" Text="&#xF067;" FontSize="18" HorizontalAlignment="Center"/>
-                        <TextBlock Text="Create Playlist" FontSize="12" FontWeight="Bold" HorizontalAlignment="Center"/>
-                    </StackPanel>
-                </Button>
-
-            </Grid>
-        </Border>
-        <!-- ===== END fixed bottom actions ===== -->
-
-        <!-- ===== Bottom controls (sits ABOVE bottom actions) ===== -->
-        <Border DockPanel.Dock="Bottom"
-                Padding="14"
-                Background="#11000000"
-                Margin="0,0,0,12">
-
-            <StackPanel Spacing="5">
-
-                <!-- Seek -->
-                <StackPanel Spacing="6">
-
-                    <Slider x:Name="SeekSlider"
-                            Classes="SeekSlider"
-                            Minimum="0"
-                            Maximum="{Binding DurationSeconds}"
-                            Value="{Binding SeekSeconds, Mode=TwoWay}"
-                            IsEnabled="{Binding CanSeek}"
-                            Height="40">
-                    </Slider>
-
-                    <!-- times BELOW slider -->
-                    <Grid ColumnDefinitions="Auto,*,Auto">
-                        <TextBlock Grid.Column="0"
-                                   Text="{Binding PositionText}"
-                                   Opacity="0.85"
-                                   FontSize="12"/>
-                        <TextBlock Grid.Column="2"
-                                   Text="{Binding DurationText}"
-                                   Opacity="0.85"
-                                   FontSize="12"
-                                   HorizontalAlignment="Right"/>
-                    </Grid>
-
-                </StackPanel>
-
-                <!-- Transport controls (centered) -->
-                <Grid ColumnDefinitions="Auto,*,Auto,*,Auto" VerticalAlignment="Center">
-                    <!-- Shuffle (far left) -->
-                    <Button Grid.Column="0"
-                            Classes="PlayerNav"
-                            FontSize="22"
-                            Content="&#xF074;"
-                            FontFamily="{StaticResource FaSolid}"
-                            Foreground="{Binding ShuffleBrush}"
-                            Command="{Binding ToggleShuffleCommand}"
-                            HorizontalAlignment="Left"
-                            VerticalContentAlignment="Center"
-                            HorizontalContentAlignment="Center"
-                            Margin="10,0,0,0"/>
-                    
-                    <!-- Prev -->
-                    <Button Grid.Column="1"
-                            HorizontalAlignment="Right"
-                            Classes="PlayerNav"
-                            FontSize="30"
-                            Content="&#xF048;"
-                            FontFamily="{StaticResource FaSolid}"
-                            Command="{Binding PreviousCommand}"
-                            VerticalContentAlignment="Center"
-                            HorizontalContentAlignment="Center"
-                            Margin="0,0,10,0"/>
-
-                    <!-- Play / Pause -->
-                    <Button Grid.Column="2"
-                            HorizontalAlignment="Center"
-                            Classes="PlayCircle"
-                            FontSize="28"
-                            Content="{Binding PlayPauseIcon}"
-                            FontFamily="{StaticResource FaSolid}"
-                            Command="{Binding TogglePlayCommand}"/>
-
-                    <!-- Next -->
-                    <Button Grid.Column="3"
-                            HorizontalAlignment="Left"
-                            Classes="PlayerNav"
-                            FontSize="30"
-                            Content="&#xF051;"
-                            FontFamily="{StaticResource FaSolid}"
-                            Command="{Binding NextCommand}"
-                            VerticalContentAlignment="Center"
-                            HorizontalContentAlignment="Center"
-                            Margin="10,0,0,0"/>
-                    
-                    <!-- Timer (far right) -->
-                    <Button Grid.Column="4"
-                            Classes="PlayerNav"
-                            FontSize="22"
-                            Content="&#xF017;"
-                            FontFamily="{StaticResource FaSolid}"
-                            Foreground="{Binding TimerBrush}"
-                            HorizontalAlignment="Right"
-                            VerticalContentAlignment="Center"
-                            HorizontalContentAlignment="Center"
-                            Margin="0,0,10,0">
-                        <Button.Flyout>
-                            <MenuFlyout>
-                                <MenuItem Header="Disable" Command="{Binding SetSleepTimerCommand}" CommandParameter="{x:Static enums:SleepTimerOption.Off}"/>
-                                <Separator/>
-                                <MenuItem Header="5 minutes"  Command="{Binding SetSleepTimerCommand}" CommandParameter="{x:Static enums:SleepTimerOption.Minutes5}"/>
-                                <MenuItem Header="10 minutes" Command="{Binding SetSleepTimerCommand}" CommandParameter="{x:Static enums:SleepTimerOption.Minutes10}"/>
-                                <MenuItem Header="15 minutes" Command="{Binding SetSleepTimerCommand}" CommandParameter="{x:Static enums:SleepTimerOption.Minutes15}"/>
-                                <MenuItem Header="30 minutes" Command="{Binding SetSleepTimerCommand}" CommandParameter="{x:Static enums:SleepTimerOption.Minutes30}"/>
-                                <MenuItem Header="45 minutes" Command="{Binding SetSleepTimerCommand}" CommandParameter="{x:Static enums:SleepTimerOption.Minutes45}"/>
-                                <MenuItem Header="1 hour"     Command="{Binding SetSleepTimerCommand}" CommandParameter="{x:Static enums:SleepTimerOption.Hours1}"/>
-                                <Separator/>
-                                <MenuItem Header="End of track" Command="{Binding SetSleepTimerCommand}" CommandParameter="{x:Static enums:SleepTimerOption.EndOfTrack}"/>
-                            </MenuFlyout>
-                        </Button.Flyout>
-                    </Button>
-                </Grid>
-
-                <!-- Error + retry -->
-                <Border IsVisible="{Binding HasError}"
-                        Background="#33FF0000"
-                        CornerRadius="10"
-                        Padding="10">
-                    <StackPanel Spacing="8">
-                        <TextBlock Text="{Binding Error}" TextWrapping="Wrap"/>
-                        <Button Content="Retry"
-                                Command="{Binding RetryCommand}"
-                                Height="38"/>
-                    </StackPanel>
-                </Border>
-                
+                <TextBlock Text="Pick a track from your library to start listening."
+                           Opacity="0.75"
+                           TextWrapping="Wrap"
+                           HorizontalAlignment="Center"
+                           TextAlignment="Center"/>
             </StackPanel>
         </Border>
-        <!-- ===== END bottom controls ===== -->
 
-        <!-- Track info + indicators -->
-        <Grid Margin="25,20,25,0"
-              ColumnDefinitions="*,Auto"
-              RowDefinitions="Auto,Auto,Auto,Auto"
-              ColumnSpacing="12">
+        <!-- ===== Full Player UI (Track != null) ===== -->
+        <DockPanel Margin="0" 
+                   LastChildFill="True"
+                   HorizontalAlignment="Stretch"
+                   VerticalAlignment="Stretch"
+                   IsVisible="{Binding Track, Converter={x:Static ObjectConverters.IsNotNull}}"> 
 
-            <!-- LEFT: swipe area (wraps the 4 lines) -->
-            <Border Grid.Row="0"
-                    Grid.RowSpan="4"
-                    Grid.Column="0"
-                    Name="TrackInfoGestureHost"
-                    Background="#01000000"
+            <!-- Top bar -->
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10">
+                <Button Content="← Back"
+                        Command="{Binding BackCommand}"
+                        Height="42"
+                        IsVisible="{Binding ShowBack}"/>
+            </StackPanel>
+            
+            <!-- ===== FIXED Bottom Actions (pinned to screen bottom) ===== -->
+            <Border DockPanel.Dock="Bottom"
+                    Background="#0F0F0F0F"
                     Padding="0"
-                    HorizontalAlignment="Stretch"
-                    VerticalAlignment="Stretch">
+                    CornerRadius="0"
+                    BorderBrush="#22FFFFFF"
+                    BorderThickness="0,1,0,0">
 
-                <StackPanel Spacing="6">
-                    <TextBlock Text="{Binding Track.Title}"
-                               FontSize="22"
-                               FontWeight="Bold"
-                               TextWrapping="Wrap"/>
+                <Grid ColumnDefinitions="*,*,*" HorizontalAlignment="Stretch">
 
-                    <TextBlock Text="{Binding Track.Artist}"
-                               Opacity="0.8"
-                               FontSize="16"/>
+                    <Button Grid.Column="0" Classes="PlayerAction" Command="{Binding ShareCommand}">
+                        <StackPanel Spacing="2" HorizontalAlignment="Center">
+                            <TextBlock FontFamily="{StaticResource FaLight}" Text="&#xF1E0;" FontSize="18" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Share" FontSize="12" FontWeight="Bold" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    
+                    <Button Grid.Column="1" Classes="PlayerAction" Command="{Binding CyclePlaybackModeCommand}">
+                        <StackPanel Spacing="2" HorizontalAlignment="Center">
+                            <TextBlock FontFamily="{StaticResource FaLight}"
+                                       Text="{Binding ModeIconGlyph}"
+                                       FontSize="18"
+                                       Foreground="{Binding ModeBrush}"
+                                       HorizontalAlignment="Center"/>
+                            <TextBlock Text="{Binding ModeText}"
+                                       FontSize="12"
+                                       FontWeight="Bold"
+                                       Foreground="{Binding ModeBrush}"
+                                       HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
 
-                    <TextBlock Text="{Binding Track.Album}"
-                               Opacity="0.7"
-                               FontSize="14"/>
+                    <Button Grid.Column="2" Classes="PlayerAction" Command="{Binding CreatePlaylistCommand}">
+                        <StackPanel Spacing="2" HorizontalAlignment="Center">
+                            <TextBlock FontFamily="{StaticResource FaLight}" Text="&#xF067;" FontSize="18" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Create Playlist" FontSize="12" FontWeight="Bold" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
 
-                    <TextBlock Text="{Binding Track.Genre}"
-                               Opacity="0.6"
-                               FontSize="12"/>
+                </Grid>
+            </Border>
+            <!-- ===== END fixed bottom actions ===== -->
+
+            <!-- ===== Bottom controls (sits ABOVE bottom actions) ===== -->
+            <Border DockPanel.Dock="Bottom"
+                    Padding="14"
+                    Background="#11000000"
+                    Margin="0,0,0,12">
+
+                <StackPanel Spacing="5">
+
+                    <!-- Seek -->
+                    <StackPanel Spacing="6">
+
+                        <Slider x:Name="SeekSlider"
+                                Classes="SeekSlider"
+                                Minimum="0"
+                                Maximum="{Binding DurationSeconds}"
+                                Value="{Binding SeekSeconds, Mode=TwoWay}"
+                                IsEnabled="{Binding CanSeek}"
+                                Height="40">
+                        </Slider>
+
+                        <!-- times BELOW slider -->
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                            <TextBlock Grid.Column="0"
+                                       Text="{Binding PositionText}"
+                                       Opacity="0.85"
+                                       FontSize="12"/>
+                            <TextBlock Grid.Column="2"
+                                       Text="{Binding DurationText}"
+                                       Opacity="0.85"
+                                       FontSize="12"
+                                       HorizontalAlignment="Right"/>
+                        </Grid>
+
+                    </StackPanel>
+
+                    <!-- Transport controls (centered) -->
+                    <Grid ColumnDefinitions="Auto,*,Auto,*,Auto" VerticalAlignment="Center">
+                        <!-- Shuffle (far left) -->
+                        <Button Grid.Column="0"
+                                Classes="PlayerNav"
+                                FontSize="22"
+                                Content="&#xF074;"
+                                FontFamily="{StaticResource FaSolid}"
+                                Foreground="{Binding ShuffleBrush}"
+                                Command="{Binding ToggleShuffleCommand}"
+                                HorizontalAlignment="Left"
+                                VerticalContentAlignment="Center"
+                                HorizontalContentAlignment="Center"
+                                Margin="10,0,0,0"/>
+                        
+                        <!-- Prev -->
+                        <Button Grid.Column="1"
+                                HorizontalAlignment="Right"
+                                Classes="PlayerNav"
+                                FontSize="30"
+                                Content="&#xF048;"
+                                FontFamily="{StaticResource FaSolid}"
+                                Command="{Binding PreviousCommand}"
+                                VerticalContentAlignment="Center"
+                                HorizontalContentAlignment="Center"
+                                Margin="0,0,10,0"/>
+
+                        <!-- Play / Pause -->
+                        <Button Grid.Column="2"
+                                HorizontalAlignment="Center"
+                                Classes="PlayCircle"
+                                FontSize="28"
+                                Content="{Binding PlayPauseIcon}"
+                                FontFamily="{StaticResource FaSolid}"
+                                Command="{Binding TogglePlayCommand}"/>
+
+                        <!-- Next -->
+                        <Button Grid.Column="3"
+                                HorizontalAlignment="Left"
+                                Classes="PlayerNav"
+                                FontSize="30"
+                                Content="&#xF051;"
+                                FontFamily="{StaticResource FaSolid}"
+                                Command="{Binding NextCommand}"
+                                VerticalContentAlignment="Center"
+                                HorizontalContentAlignment="Center"
+                                Margin="10,0,0,0"/>
+                        
+                        <!-- Timer (far right) -->
+                        <Button Grid.Column="4"
+                                Classes="PlayerNav"
+                                FontSize="22"
+                                Content="&#xF017;"
+                                FontFamily="{StaticResource FaSolid}"
+                                Foreground="{Binding TimerBrush}"
+                                HorizontalAlignment="Right"
+                                VerticalContentAlignment="Center"
+                                HorizontalContentAlignment="Center"
+                                Margin="0,0,10,0">
+                            <Button.Flyout>
+                                <MenuFlyout>
+                                    <MenuItem Header="Disable" Command="{Binding SetSleepTimerCommand}" CommandParameter="{x:Static enums:SleepTimerOption.Off}"/>
+                                    <Separator/>
+                                    <MenuItem Header="5 minutes"  Command="{Binding SetSleepTimerCommand}" CommandParameter="{x:Static enums:SleepTimerOption.Minutes5}"/>
+                                    <MenuItem Header="10 minutes" Command="{Binding SetSleepTimerCommand}" CommandParameter="{x:Static enums:SleepTimerOption.Minutes10}"/>
+                                    <MenuItem Header="15 minutes" Command="{Binding SetSleepTimerCommand}" CommandParameter="{x:Static enums:SleepTimerOption.Minutes15}"/>
+                                    <MenuItem Header="30 minutes" Command="{Binding SetSleepTimerCommand}" CommandParameter="{x:Static enums:SleepTimerOption.Minutes30}"/>
+                                    <MenuItem Header="45 minutes" Command="{Binding SetSleepTimerCommand}" CommandParameter="{x:Static enums:SleepTimerOption.Minutes45}"/>
+                                    <MenuItem Header="1 hour"     Command="{Binding SetSleepTimerCommand}" CommandParameter="{x:Static enums:SleepTimerOption.Hours1}"/>
+                                    <Separator/>
+                                    <MenuItem Header="End of track" Command="{Binding SetSleepTimerCommand}" CommandParameter="{x:Static enums:SleepTimerOption.EndOfTrack}"/>
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                    </Grid>
+
+                    <!-- Error + retry -->
+                    <Border IsVisible="{Binding HasError}"
+                            Background="#33FF0000"
+                            CornerRadius="10"
+                            Padding="10">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="{Binding Error}" TextWrapping="Wrap"/>
+                            <Button Content="Retry"
+                                    Command="{Binding RetryCommand}"
+                                    Height="38"/>
+                        </StackPanel>
+                    </Border>
+                    
                 </StackPanel>
             </Border>
+            <!-- ===== END bottom controls ===== -->
 
-            <!-- RIGHT: fixed vertical icon rail (spans all 4 rows) -->
-            <Grid Grid.Row="0" Grid.RowSpan="4" Grid.Column="1"
-                  RowDefinitions="Auto,Auto,Auto"
-                  VerticalAlignment="Top"
-                  HorizontalAlignment="Right"
-                  Margin="0,2,0,0">
+            <!-- Track info + indicators -->
+            <Grid Margin="25,20,25,0"
+                  ColumnDefinitions="*,Auto"
+                  RowDefinitions="Auto,Auto,Auto,Auto"
+                  ColumnSpacing="12">
 
-                <!-- Slot 1: In any playlist (opens modal) -->
-                <Button Grid.Row="0"
-                        Width="34" Height="34"
-                        CornerRadius="10"
-                        Background="#22000000"
+                <!-- LEFT: swipe area (wraps the 4 lines) -->
+                <Border Grid.Row="0"
+                        Grid.RowSpan="4"
+                        Grid.Column="0"
+                        Name="TrackInfoGestureHost"
+                        Background="#01000000"
                         Padding="0"
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Top"
-                        Margin="0,0,0,10"
-                        Command="{Binding OpenAddToPlaylistCommand}">
-                    <TextBlock Text="&#xF8A0;"
-                               FontFamily="{StaticResource FaLight}"
-                               FontSize="16"
-                               Foreground="{Binding PlaylistIndicatorBrush}"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"/>
-                </Button>
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Stretch">
 
-                <!-- Slot 2: Favorite toggle -->
-                <Button Grid.Row="1"
-                        Width="34" Height="34"
-                        CornerRadius="10"
-                        Background="#22000000"
-                        Padding="0"
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Top"
-                        Margin="0,0,0,10"
-                        Command="{Binding ToggleFavoriteCommand}">
-                    <TextBlock Text="&#xF005;"
-                               FontFamily="{StaticResource FaSolid}"
-                               FontSize="16"
-                               Foreground="{Binding FavoriteIndicatorBrush}"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"/>
-                </Button>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="{Binding Track.Title}"
+                                   FontSize="22"
+                                   FontWeight="Bold"
+                                   TextWrapping="Wrap"/>
 
-                <!-- Slot 3: Queue toggle -->
-                <Button Grid.Row="2"
-                        Width="34" Height="34"
-                        CornerRadius="10"
-                        Background="#22000000"
-                        Padding="0"
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Top"
-                        Command="{Binding ToggleQueueCommand}">
-                    <TextBlock Text="&#xF8C9;"
-                               FontFamily="{StaticResource FaSolid}"
-                               FontSize="16"
-                               Foreground="{Binding QueueIndicatorBrush}"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"/>
-                </Button>
+                        <TextBlock Text="{Binding Track.Artist}"
+                                   Opacity="0.8"
+                                   FontSize="16"/>
 
+                        <TextBlock Text="{Binding Track.Album}"
+                                   Opacity="0.7"
+                                   FontSize="14"/>
+
+                        <TextBlock Text="{Binding Track.Genre}"
+                                   Opacity="0.6"
+                                   FontSize="12"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- RIGHT: fixed vertical icon rail (spans all 4 rows) -->
+                <Grid Grid.Row="0" Grid.RowSpan="4" Grid.Column="1"
+                      RowDefinitions="Auto,Auto,Auto"
+                      VerticalAlignment="Top"
+                      HorizontalAlignment="Right"
+                      Margin="0,2,0,0">
+
+                    <!-- Slot 1: In any playlist (opens modal) -->
+                    <Button Grid.Row="0"
+                            Width="34" Height="34"
+                            CornerRadius="10"
+                            Background="#22000000"
+                            Padding="0"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Margin="0,0,0,10"
+                            Command="{Binding OpenAddToPlaylistCommand}">
+                        <TextBlock Text="&#xF8A0;"
+                                   FontFamily="{StaticResource FaLight}"
+                                   FontSize="16"
+                                   Foreground="{Binding PlaylistIndicatorBrush}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"/>
+                    </Button>
+
+                    <!-- Slot 2: Favorite toggle -->
+                    <Button Grid.Row="1"
+                            Width="34" Height="34"
+                            CornerRadius="10"
+                            Background="#22000000"
+                            Padding="0"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Margin="0,0,0,10"
+                            Command="{Binding ToggleFavoriteCommand}">
+                        <TextBlock Text="&#xF005;"
+                                   FontFamily="{StaticResource FaSolid}"
+                                   FontSize="16"
+                                   Foreground="{Binding FavoriteIndicatorBrush}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"/>
+                    </Button>
+
+                    <!-- Slot 3: Queue toggle -->
+                    <Button Grid.Row="2"
+                            Width="34" Height="34"
+                            CornerRadius="10"
+                            Background="#22000000"
+                            Padding="0"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Command="{Binding ToggleQueueCommand}">
+                        <TextBlock Text="&#xF8C9;"
+                                   FontFamily="{StaticResource FaSolid}"
+                                   FontSize="16"
+                                   Foreground="{Binding QueueIndicatorBrush}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"/>
+                    </Button>
+
+                </Grid>
             </Grid>
-        </Grid>
-    </DockPanel>
+        </DockPanel>
+    </Grid>
 </UserControl>

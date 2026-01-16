@@ -5,39 +5,77 @@
              x:DataType="vm:TrackDetailsViewModel"
              x:CompileBindings="False">
 
-    <StackPanel Margin="16" Spacing="10">
+    <StackPanel Margin="16" Spacing="12">
 
-        <!-- ✅ Header -->
-        <DockPanel>
-            <Button Content="← Back"
+        <!-- TOP: Back button only -->
+        <Grid ColumnDefinitions="Auto,*">
+            <Button Grid.Column="0"
+                    HorizontalAlignment="Left"
+                    Classes="IconCircle"
+                    FontSize="22"
+                    Content="&#xF060;"
+                    FontFamily="{StaticResource FaLight}"
                     Command="{Binding BackCommand}"
-                    Height="34"
-                    Width="90"/>
+                    VerticalContentAlignment="Center"
+                    HorizontalContentAlignment="Center"/>
+        </Grid>
 
-            <TextBlock Text="Track Info"
-                       FontSize="20"
-                       FontWeight="Bold"
-                       Margin="12,0,0,0"
-                       VerticalAlignment="Center"/>
-        </DockPanel>
+        <!-- Title moved below back button -->
+        <TextBlock Text="Track Info"
+                   FontSize="20"
+                   FontWeight="Bold"
+                   Margin="2,2,0,6"/>
 
-        <!-- ✅ Busy + Error -->
-        <ProgressBar IsVisible="{Binding IsBusy}" IsIndeterminate="True" Height="4"/>
+        <!-- Busy + Error -->
+        <ProgressBar IsVisible="{Binding IsBusy}"
+                     IsIndeterminate="True"
+                     Height="4"/>
 
         <TextBlock Text="{Binding Error}"
                    Foreground="Red"
                    IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
 
-        <!-- ✅ Content -->
-        <StackPanel IsVisible="{Binding Track, Converter={x:Static ObjectConverters.IsNotNull}}" Spacing="6">
-            <TextBlock Text="{Binding Track.Title}" FontSize="16" FontWeight="SemiBold"/>
-            <TextBlock Text="{Binding Track.Artist}" Opacity="0.7"/>
-            <TextBlock Text="{Binding Track.Album}" Opacity="0.6"/>
+        <!-- Content -->
+        <Grid IsVisible="{Binding Track, Converter={x:Static ObjectConverters.IsNotNull}}"
+              ColumnDefinitions="*,Auto"
+              RowDefinitions="Auto,Auto,Auto"
+              ColumnSpacing="12"
+              RowSpacing="8"
+              Margin="0,4,0,0">
 
-            <Button Content="Play"
+            <!-- Track info (3 rows) -->
+            <TextBlock Grid.Row="0" Grid.Column="0"
+                       Text="{Binding Track.Title}"
+                       FontSize="16"
+                       FontWeight="SemiBold"
+                       TextWrapping="Wrap"/>
+
+            <TextBlock Grid.Row="1" Grid.Column="0"
+                       Text="{Binding Track.Artist}"
+                       Opacity="0.7"
+                       TextWrapping="Wrap"/>
+
+            <TextBlock Grid.Row="2" Grid.Column="0"
+                       Text="{Binding Track.Album}"
+                       Opacity="0.6"
+                       TextWrapping="Wrap"/>
+
+            <!-- Play button spans the 3 rows -->
+            <Button Grid.Row="0" Grid.RowSpan="3"
+                    Grid.Column="1"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    Classes="PlayCircle"
+                    Width="52"
+                    Height="52"
+                    Margin="0,0,8,0"
+                    FontSize="24"
+                    Content="&#xF04B;"
+                    FontFamily="{StaticResource FaSolid}"
                     Command="{Binding PlayCommand}"
-                    Height="40"/>
-        </StackPanel>
+                    VerticalContentAlignment="Center"
+                    HorizontalContentAlignment="Center"/>
+        </Grid>
 
     </StackPanel>
 </UserControl>

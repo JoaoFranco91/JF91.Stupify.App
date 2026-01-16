@@ -150,7 +150,7 @@
     <x:Double x:Key="Fs20">20</x:Double>
     
     <Thickness x:Key="TabBottomInset">0,0,0,-140</Thickness>
-    <Thickness x:Key="PlaylistsTabBottomInset">0,0,0,-340</Thickness>
+    <Thickness x:Key="PlaylistsTabBottomInset">0,0,0,-550</Thickness>
     
     <!-- FontAwesome 6 Pro -->
     <FontFamily x:Key="FaBrands">avares://JF91.Stupify.App/Assets/Fonts/FontAwesome/fa6-brands-regular-400.otf#Font Awesome 6 Brands</FontFamily>

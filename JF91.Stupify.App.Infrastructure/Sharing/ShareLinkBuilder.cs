@@ -28,13 +28,13 @@ public static class ShareLinkBuilder
     // Optional: a full message that always includes a clickable link + fallback
     public static string TrackMessage(int trackId, string? title = null)
         => string.IsNullOrWhiteSpace(title)
-            ? $"{Track(trackId)}\n\nIf it doesn’t open, copy:\n{TrackScheme(trackId)}"
-            : $"{title}\n{Track(trackId)}\n\nIf it doesn’t open, copy:\n{TrackScheme(trackId)}";
+            ? $"{Track(trackId)}"
+            : $"{title}\n{Track(trackId)}";
 
     public static string PlaylistMessage(int playlistId, string? joinToken, string? title = null)
         => string.IsNullOrWhiteSpace(title)
-            ? $"{Playlist(playlistId, joinToken)}\n\nIf it doesn’t open, copy:\n{PlaylistScheme(playlistId, joinToken)}"
-            : $"{title}\n{Playlist(playlistId, joinToken)}\n\nIf it doesn’t open, copy:\n{PlaylistScheme(playlistId, joinToken)}";
+            ? $"{Playlist(playlistId, joinToken)}"
+            : $"{title}\n{Playlist(playlistId, joinToken)}";
 }
 
 

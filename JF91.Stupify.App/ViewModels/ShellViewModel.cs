@@ -546,6 +546,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigator
                 await Favorites.EnsureLoadedAsync();
                 await Recent.EnsureLoadedAsync();
                 await Playlists.EnsureLoadedAsync();
+                await Profile.EnsureLoadedAsync();
                 
                 var playlistIds = Playlists.Items.Select(p => p.Id).ToList();
                 _myPlaylistsState.Set(playlistIds);
@@ -637,16 +638,7 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigator
         vm.Members.PropertyChanged += _playlistDetailsOverlaysHandler;
     }
 
-    private void DetachPlaylistDetailsOverlayListeners()
-    {
-        if (_playlistDetails is null || _playlistDetailsOverlaysHandler is null)
-            return;
-
-        try { _playlistDetails.Search.PropertyChanged -= _playlistDetailsOverlaysHandler; } catch { }
-        try { _playlistDetails.Members.PropertyChanged -= _playlistDetailsOverlaysHandler; } catch { }
-
-        _playlistDetailsOverlaysHandler = null;
-    }
+    
 
     private void OpenTrackSearchSheetInternal()
     {
@@ -729,6 +721,9 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigator
         
         DetachPlaylistDetailsOverlayListeners();
 
+        GoPlaylists();
+        _started = false;
+
         base.Dispose();
     }
 
@@ -739,5 +734,16 @@ public sealed partial class ShellViewModel : ViewModelBase, IShellNavigator
             try { d.Dispose(); }
             catch { }
         }
+    }
+    
+    private void DetachPlaylistDetailsOverlayListeners()
+    {
+        if (_playlistDetails is null || _playlistDetailsOverlaysHandler is null)
+            return;
+
+        try { _playlistDetails.Search.PropertyChanged -= _playlistDetailsOverlaysHandler; } catch { }
+        try { _playlistDetails.Members.PropertyChanged -= _playlistDetailsOverlaysHandler; } catch { }
+
+        _playlistDetailsOverlaysHandler = null;
     }
 }

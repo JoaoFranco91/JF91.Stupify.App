@@ -18,6 +18,7 @@
         <converters:BoolToAddRemoveIconConverter x:Key="BoolToAddRemoveIconConverter"/>
         
         <converters:WatermarkVisibleConverter x:Key="WatermarkVisibleConverter"/>
+        
     </Application.Resources>
 
     <Application.Styles>

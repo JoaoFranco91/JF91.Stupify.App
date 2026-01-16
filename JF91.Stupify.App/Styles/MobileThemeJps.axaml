@@ -7,6 +7,7 @@
     
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://LoadingIndicators.Avalonia/LoadingIndicators.axaml" />
         <MergeResourceInclude Source="avares://JF91.Stupify.App/Controls/MyPullToRefresh/FluentRefreshTemplates.axaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>

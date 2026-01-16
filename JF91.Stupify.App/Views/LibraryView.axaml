@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:JF91.Stupify.App.ViewModels"
              xmlns:ptr="clr-namespace:JF91.Stupify.App.Controls.MyPullToRefresh"
+             xmlns:li="using:LoadingIndicators.Avalonia"
              x:Class="JF91.Stupify.App.Views.LibraryView"
              x:DataType="vm:LibraryViewModel"
              x:CompileBindings="False"
@@ -43,7 +44,11 @@
                        Foreground="{StaticResource BrushSurface}"
                        Margin="14,0,0,0"/>
         </Grid>
-        <ProgressBar IsVisible="{Binding IsLoading}" IsIndeterminate="True"/>
+        <li:LoadingIndicator IsVisible="{Binding IsLoading}"
+                             Mode="Wave" 
+                             SpeedRatio="0.8" 
+                             Foreground="{StaticResource BrushGold}"
+                             Width="100"/>
         <TextBlock Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                    Foreground="Red"/>
     </StackPanel>
@@ -364,14 +369,17 @@
         </ptr:RefreshContainer>
 
           
-        <ProgressBar Grid.Row="1"
-            Margin="0,0,0,0"
-            IsIndeterminate="True"
-            IsVisible="{Binding IsLoadingMore}">
-            <ProgressBar.RenderTransform>
-                <TranslateTransform Y="-140"></TranslateTransform>
-            </ProgressBar.RenderTransform>
-        </ProgressBar>
+          <li:LoadingIndicator Grid.Row="1"
+                               IsVisible="{Binding IsLoadingMore}"
+                               Mode="Wave" 
+                               SpeedRatio="0.8" 
+                               Foreground="{StaticResource BrushGold}"
+                               Width="100">
+              <li:LoadingIndicator.RenderTransform>
+                  <TranslateTransform Y="-140"></TranslateTransform>
+              </li:LoadingIndicator.RenderTransform>
+          </li:LoadingIndicator>
+          
       </Grid>
     </DockPanel>
 </UserControl>

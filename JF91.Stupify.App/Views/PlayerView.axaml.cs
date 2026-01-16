@@ -1,4 +1,5 @@
-﻿using Avalonia;
+﻿using System;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -11,6 +12,15 @@ namespace JF91.Stupify.App.Views;
 
 public partial class PlayerView : UserControl
 {
+    private Point? _swipeStart;
+    private DateTimeOffset _swipeStartTime;
+    private bool _swipeTracking;
+
+    // tweak to taste
+    private const double MinSwipeDistance = 70;     // px
+    private const double MaxVerticalDrift = 50;     // px
+    private static readonly TimeSpan MaxSwipeTime = TimeSpan.FromMilliseconds(450);
+    
     public PlayerView()
     {
         InitializeComponent();
@@ -23,40 +33,96 @@ public partial class PlayerView : UserControl
         
         var host = this.FindControl<Border>("TrackInfoGestureHost");
 
-        // We only need the "ended" event to trigger the command once.
-        host.AddHandler(Gestures.PullGestureEndedEvent, OnTrackInfoPullEnded, handledEventsToo: true);
-
-        // Optional: if you want to prevent other gesture handling while swiping, you can also listen to PullGestureEvent.
-        // host.AddHandler(Gestures.PullGestureEvent, OnTrackInfoPulling, handledEventsToo: true);
+        // Tunnel + handledEventsToo => works even when starting on TextBlocks
+        host.AddHandler(InputElement.PointerPressedEvent, OnSwipePressed, RoutingStrategies.Tunnel, handledEventsToo: true);
+        host.AddHandler(InputElement.PointerMovedEvent, OnSwipeMoved, RoutingStrategies.Tunnel, handledEventsToo: true);
+        host.AddHandler(InputElement.PointerReleasedEvent, OnSwipeReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
+        host.AddHandler(InputElement.PointerCaptureLostEvent, OnSwipeCaptureLost, RoutingStrategies.Tunnel, handledEventsToo: true);
     }
     
-    private void OnTrackInfoPullEnded(object? sender, PullGestureEndedEventArgs e)
+    private void OnSwipePressed(object? sender, PointerPressedEventArgs e)
     {
-        if (DataContext is not JF91.Stupify.App.ViewModels.PlayerViewModel vm)
+        if (sender is not Control host)
             return;
-        
-        var queue = AppServices.GetRequired<IPlaybackQueue>();
 
-        // Decide based on direction
-        switch (e.PullDirection)
+        // Track only primary touch/press
+        var pt = e.GetCurrentPoint(host);
+        if (!pt.Properties.IsLeftButtonPressed)
+            return;
+
+        _swipeStart = pt.Position;
+        _swipeStartTime = DateTimeOffset.UtcNow;
+        _swipeTracking = true;
+
+        // Capture pointer so we keep receiving move/release even if finger leaves the area
+        e.Pointer.Capture(host);
+
+        // Don't mark handled here; let normal UI work (if any)
+    }
+
+    private void OnSwipeMoved(object? sender, PointerEventArgs e)
+    {
+        if (!_swipeTracking || _swipeStart is null || sender is not Control host)
+            return;
+
+        // Optional: you can decide to mark handled once horizontal intent is clear
+        // but we’ll keep it simple and only act on release.
+    }
+
+    private void OnSwipeReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (!_swipeTracking || _swipeStart is null || sender is not Control host)
+            return;
+
+        try
         {
-            case PullDirection.RightToLeft:
-                queue.NextAsync();
-                e.Handled = true;
-                break;
+            var end = e.GetPosition(host);
+            var start = _swipeStart.Value;
 
-            case PullDirection.LeftToRight:
-                queue.PreviousAsync();
-                e.Handled = true;
-                break;
+            var dx = end.X - start.X;
+            var dy = end.Y - start.Y;
+
+            var elapsed = DateTimeOffset.UtcNow - _swipeStartTime;
+
+            // Validate swipe
+            if (elapsed > MaxSwipeTime)
+                return;
+
+            if (Math.Abs(dy) > MaxVerticalDrift)
+                return;
+
+            if (Math.Abs(dx) < MinSwipeDistance)
+                return;
+
+            // Direction
+            var queue = AppServices.GetRequired<IPlaybackQueue>();
+
+            if (dx < 0)
+                _ = queue.NextAsync();      // swipe left
+            else
+                _ = queue.PreviousAsync();  // swipe right
+
+            e.Handled = true;
+        }
+        finally
+        {
+            CleanupSwipe(e.Pointer);
         }
     }
 
-    // Optional (only if you want to "lock" gestures early)
-    // private void OnTrackInfoPulling(object? sender, PullGestureEventArgs e)
-    // {
-    //     // You can set e.Handled = true; here if you notice conflicts in your layout
-    // }
+    private void OnSwipeCaptureLost(object? sender, PointerCaptureLostEventArgs e)
+    {
+        CleanupSwipe(e.Pointer);
+    }
+
+    private void CleanupSwipe(IPointer pointer)
+    {
+        _swipeTracking = false;
+        _swipeStart = null;
+
+        if (pointer.Captured is not null)
+            pointer.Capture(null);
+    }
 
     private void OnSeekPressed(object? sender, PointerPressedEventArgs e)
     {

@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:JF91.Stupify.App.ViewModels"
              xmlns:ptr="clr-namespace:JF91.Stupify.App.Controls.MyPullToRefresh"
+             xmlns:li="using:LoadingIndicators.Avalonia"
              x:Class="JF91.Stupify.App.Views.PlaylistDetailsView"
              x:DataType="vm:PlaylistDetailsViewModel"
              x:CompileBindings="False">
@@ -24,11 +25,13 @@
                Foreground="Red"
                IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
 
-    <ProgressBar Grid.Row="0"
-                 IsVisible="{Binding IsLoading}"
-                 IsIndeterminate="True"
-                 Height="4"
-                 Margin="0,6,0,0"/>
+    <li:LoadingIndicator Grid.Row="0"
+                         IsVisible="{Binding IsLoading}"
+                         Mode="Wave" 
+                         SpeedRatio="0.8" 
+                         Foreground="{StaticResource BrushGold}"
+                         Width="100"
+                         Margin="0,6,0,0"/>
 
     <!-- ===== Header (UPDATED) ===== -->
     <Grid Grid.Row="0"
@@ -559,14 +562,13 @@
         
       
       <!-- ✅ Bottom paging overlay -->
-      <Border VerticalAlignment="Bottom"
-              Height="4"
-              Margin="15,0,15,15"
-              Background="Transparent"
-              IsHitTestVisible="False"
-              IsVisible="{Binding IsTracksLoadingMore}">
-        <ProgressBar IsIndeterminate="True"/>
-      </Border>
+      <li:LoadingIndicator Grid.Row="0"
+                           IsVisible="{Binding IsTracksLoadingMore}"
+                           Mode="Wave" 
+                           SpeedRatio="0.8" 
+                           Foreground="{StaticResource BrushGold}"
+                           Width="100"
+                           Margin="15,0,15,15"/>
     </Grid>
   </Grid>
 </UserControl>

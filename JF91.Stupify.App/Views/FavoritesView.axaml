@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:JF91.Stupify.App.ViewModels"
              xmlns:ptr="clr-namespace:JF91.Stupify.App.Controls.MyPullToRefresh"
+             xmlns:li="using:LoadingIndicators.Avalonia"
              x:Class="JF91.Stupify.App.Views.FavoritesView"
              x:DataType="vm:FavoritesViewModel"
              x:CompileBindings="False">
@@ -42,7 +43,11 @@
         </Grid>
       </Grid>
 
-      <ProgressBar IsVisible="{Binding IsLoading}" IsIndeterminate="True"/>
+      <li:LoadingIndicator IsVisible="{Binding IsLoading}"
+                           Mode="Wave" 
+                           SpeedRatio="0.8" 
+                           Foreground="{StaticResource BrushGold}"
+                           Width="100"/>
       <TextBlock Text="{Binding Error}"
                  Foreground="Red"
                  IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
@@ -346,13 +351,16 @@
         
       </ptr:RefreshContainer>
       
-      <ProgressBar Grid.Row="1"
-                   IsIndeterminate="True"
-                   IsVisible="{Binding IsLoadingMore}">
-        <ProgressBar.RenderTransform>
+      <li:LoadingIndicator Grid.Row="1"
+                           IsVisible="{Binding IsLoadingMore}"
+                           Mode="Wave" 
+                           SpeedRatio="0.8" 
+                           Foreground="{StaticResource BrushGold}"
+                           Width="100">
+        <li:LoadingIndicator.RenderTransform>
           <TranslateTransform Y="-140"/>
-        </ProgressBar.RenderTransform>
-      </ProgressBar>
+        </li:LoadingIndicator.RenderTransform>
+      </li:LoadingIndicator>
       
     </Grid>
   </DockPanel>

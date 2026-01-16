@@ -1,6 +1,7 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ptr="clr-namespace:JF91.Stupify.App.Controls.MyPullToRefresh"
+             xmlns:li="using:LoadingIndicators.Avalonia"
              x:Class="JF91.Stupify.App.Views.RecentView"
              x:CompileBindings="False">
   <UserControl.Styles>
@@ -48,7 +49,11 @@
       </Border>
 
       <Grid Grid.Row="1">
-        <ProgressBar IsVisible="{Binding IsBusy}" IsIndeterminate="True" Height="4"/>
+        <li:LoadingIndicator IsVisible="{Binding IsBusy}"
+                             Mode="Wave" 
+                             SpeedRatio="0.8" 
+                             Foreground="{StaticResource BrushGold}"
+                             Width="100"/>
 
         <!-- IMPORTANT: List + bottom loading bar -->
         <Grid RowDefinitions="*,Auto">
@@ -245,14 +250,18 @@
           </ptr:RefreshContainer>
           
           <!-- Bottom “loading more” bar -->
-          <ProgressBar Grid.Row="1"
-                       IsIndeterminate="True"
-                       IsVisible="{Binding IsLoadingMore}">
-            <ProgressBar.RenderTransform>
+          <li:LoadingIndicator Grid.Row="1"
+                               IsVisible="{Binding IsLoadingMore}"
+                               Mode="Wave" 
+                               SpeedRatio="0.8" 
+                               Foreground="{StaticResource BrushGold}"
+                               Width="100">
+            <li:LoadingIndicator.RenderTransform>
               <!-- same trick as Library so it sits above the bottom edge a bit -->
               <TranslateTransform Y="-140"/>
-            </ProgressBar.RenderTransform>
-          </ProgressBar>
+            </li:LoadingIndicator.RenderTransform>
+          </li:LoadingIndicator>
+          
         </Grid>
       </Grid>
     </Grid>

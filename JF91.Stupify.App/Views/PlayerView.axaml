@@ -202,18 +202,10 @@
                     Grid.RowSpan="4"
                     Grid.Column="0"
                     Name="TrackInfoGestureHost"
-                    Background="Transparent"
+                    Background="#01000000"
                     Padding="0"
                     HorizontalAlignment="Stretch"
-                    VerticalAlignment="Top"
-                    ZIndex="999999">
-
-                <Border.GestureRecognizers>
-                    <!-- swipe left => next -->
-                    <PullGestureRecognizer PullDirection="RightToLeft" />
-                    <!-- swipe right => previous -->
-                    <PullGestureRecognizer PullDirection="LeftToRight" />
-                </Border.GestureRecognizers>
+                    VerticalAlignment="Stretch">
 
                 <StackPanel Spacing="6">
                     <TextBlock Text="{Binding Track.Title}"

@@ -3,6 +3,7 @@
              xmlns:vm="clr-namespace:JF91.Stupify.App.ViewModels"
              xmlns:views="clr-namespace:JF91.Stupify.App.Views"
              xmlns:enums="clr-namespace:JF91.Stupify.App.Core.Enums;assembly=JF91.Stupify.App.Core"
+             xmlns:li="using:LoadingIndicators.Avalonia"
              x:Class="JF91.Stupify.App.Views.ShellView"
              x:DataType="vm:ShellViewModel"
              x:CompileBindings="False">
@@ -122,7 +123,7 @@
         </StackPanel>
 
         <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
-          
+          <!--
           <Button Content="&#xF013;"
                   Classes="IconCircle"
                   FontFamily="{StaticResource FaLight}" 
@@ -131,6 +132,7 @@
                   Background="Transparent"
                   BorderThickness="2"
                   BorderBrush="{StaticResource BrushGold}"/>
+          -->
         </StackPanel>
       </DockPanel>
     </Border>
@@ -459,6 +461,8 @@
                 FontWeight="SemiBold"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"/>
+              <Border Grid.Column="2" Width="42"></Border>
+              <!--
               <Button Grid.Column="2"
                 Content="&#xF142;"
                 FontFamily="{StaticResource FaRegular}"
@@ -507,7 +511,7 @@
                   </MenuFlyout>
                 </Button.Flyout>
               </Button>
-              
+              -->
             </Grid>
 
             <!-- Player as embedded content -->
@@ -634,11 +638,13 @@
             </ListBox>
 
             <!-- load more indicator fixed at bottom -->
-            <ProgressBar Grid.Row="3" 
-                         Height="4"
-                         Margin="15,0,15,0"
-                         IsIndeterminate="True"
-                         IsVisible="{Binding AddToPlaylist.IsLoadingMore}"/>
+            <li:LoadingIndicator Grid.Row="3" 
+                                 IsVisible="{Binding AddToPlaylist.IsLoadingMore}"
+                                 Mode="Wave" 
+                                 SpeedRatio="0.8" 
+                                 Foreground="{StaticResource BrushGold}"
+                                 Width="100"
+                                 Margin="15,0,15,0"/>
 
           </Grid>
         </Border>
@@ -737,10 +743,12 @@
             </ListBox>
 
             <!-- ✅ Loading more indicator -->
-            <ProgressBar Height="4"
-                         Margin="15,0,15,15"
-                         IsIndeterminate="True"
-                         IsVisible="{Binding AddToPlaylist.IsLoadingMore}"/>
+            <li:LoadingIndicator IsVisible="{Binding AddToPlaylist.IsLoadingMore}"
+                                 Mode="Wave" 
+                                 SpeedRatio="0.8" 
+                                 Foreground="{StaticResource BrushGold}"
+                                 Width="100"
+                                 Margin="15,0,15,15"/>
           </Grid>
         </Grid>
       </Border>
@@ -961,10 +969,12 @@
             </Grid>
 
             <!-- top loading bar (full refresh / accept / decline busy) -->
-            <ProgressBar Grid.Row="1"
-                         IsVisible="{Binding PlaylistInvites.IsBusy}"
-                         IsIndeterminate="True"
-                         Height="4"/>
+            <li:LoadingIndicator Grid.Row="1"
+                                 IsVisible="{Binding PlaylistInvites.IsBusy}"
+                                 Mode="Wave" 
+                                 SpeedRatio="0.8" 
+                                 Foreground="{StaticResource BrushGold}"
+                                 Width="100"/>
 
             <TextBlock Grid.Row="2"
                        Margin="15,6,15,0"
@@ -1061,11 +1071,11 @@
               </ListBox>
               
               <!-- ✅ paging loading bar as overlay (no extra layout space) -->
-              <ProgressBar Height="4"
-                           VerticalAlignment="Bottom"
-                           Margin="0"
-                           IsIndeterminate="True"
-                           IsVisible="{Binding PlaylistInvites.IsLoadingMore}"/>
+              <li:LoadingIndicator IsVisible="{Binding PlaylistInvites.IsLoadingMore}"
+                                   Mode="Wave" 
+                                   SpeedRatio="0.8" 
+                                   Foreground="{StaticResource BrushGold}"
+                                   Width="100"/>
             </Grid>
           </Grid>
         </Border>
@@ -1159,10 +1169,12 @@
               </Grid>
 
               <!-- Top loading bar (initial search) -->
-              <ProgressBar Grid.Row="2"
-                           IsVisible="{Binding PlaylistDetails.Search.IsBusy}"
-                           IsIndeterminate="True"
-                           Height="4"/>
+              <li:LoadingIndicator Grid.Row="2"
+                                   IsVisible="{Binding PlaylistDetails.Search.IsBusy}"
+                                   Mode="Wave" 
+                                   SpeedRatio="0.8" 
+                                   Foreground="{StaticResource BrushGold}"
+                                   Width="100"/>
 
               <TextBlock Grid.Row="3"
                          Text="{Binding PlaylistDetails.Search.Error}"
@@ -1232,14 +1244,12 @@
                   </ListBox>
 
                   <!-- ✅ Bottom paging overlay -->
-                  <Border VerticalAlignment="Bottom"
-                          Height="4"
-                          Margin="15,0,15,15"
-                          Background="Transparent"
-                          IsHitTestVisible="False"
-                          IsVisible="{Binding PlaylistDetails.Search.IsLoadingMore}">
-                      <ProgressBar IsIndeterminate="True"/>
-                  </Border>
+                  <li:LoadingIndicator IsVisible="{Binding PlaylistDetails.Search.IsLoadingMore}"
+                                       Mode="Wave" 
+                                       SpeedRatio="0.8" 
+                                       Foreground="{StaticResource BrushGold}"
+                                       Width="100"
+                                       Margin="15,0,15,15"/>
               </Grid>
           </Grid>
 
@@ -1317,9 +1327,11 @@
                   </Grid>
 
                   <!-- Busy / Error -->
-                  <ProgressBar IsVisible="{Binding PlaylistDetails.Members.IsBusy}"
-                               IsIndeterminate="True"
-                               Height="4"/>
+                  <li:LoadingIndicator IsVisible="{Binding PlaylistDetails.Members.IsBusy}"
+                                       Mode="Wave" 
+                                       SpeedRatio="0.8" 
+                                       Foreground="{StaticResource BrushGold}"
+                                       Width="100"/>
 
                   <TextBlock Text="{Binding PlaylistDetails.Members.Error}"
                              Foreground="Red"
@@ -1480,14 +1492,12 @@
                   </ListBox>
 
                   <!-- ✅ Bottom paging overlay -->
-                  <Border VerticalAlignment="Bottom"
-                          Height="4"
-                          Margin="15,0,15,15"
-                          Background="Transparent"
-                          IsHitTestVisible="False"
-                          IsVisible="{Binding PlaylistDetails.Members.IsLoadingMore}">
-                      <ProgressBar IsIndeterminate="True"/>
-                  </Border>
+                  <li:LoadingIndicator IsVisible="{Binding PlaylistDetails.Members.IsLoadingMore}"
+                                       Mode="Wave" 
+                                       SpeedRatio="0.8" 
+                                       Foreground="{StaticResource BrushGold}"
+                                       Width="100"
+                                       Margin="15,0,15,15"/>
               </Grid>
           </Grid>
 

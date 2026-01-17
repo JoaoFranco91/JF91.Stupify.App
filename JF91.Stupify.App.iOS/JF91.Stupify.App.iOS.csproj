@@ -5,6 +5,17 @@
         <SupportedOSPlatformVersion>13.0</SupportedOSPlatformVersion>
         <Nullable>enable</Nullable>
     </PropertyGroup>
+    <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
+      <CodesignKey>Apple Development: joaofranco1991@gmail.com (N6754QPZKH)</CodesignKey>
+    </PropertyGroup>
+    <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
+      <CodesignKey>Apple Development: joaofranco1991@gmail.com (N6754QPZKH)</CodesignKey>
+    </PropertyGroup>
+    
+
+    <ItemGroup>
+        <BundleResource Include="Assets.xcassets/**" />
+    </ItemGroup>
 
     <ItemGroup>
         <PackageReference Include="Avalonia.iOS"/>

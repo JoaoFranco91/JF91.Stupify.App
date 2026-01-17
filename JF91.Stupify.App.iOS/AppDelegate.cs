@@ -101,7 +101,30 @@ public partial class AppDelegate : AvaloniaAppDelegate<App>
         catch { }
     }
 
-    // Deep link handler: DON'T override (often not virtual). Export the selector.
+    // Universal Links handler (https://stupifyapp.com/track/15)
+    // We export the ObjC selector instead of overriding a virtual method.
+    [Export("application:continueUserActivity:restorationHandler:")]
+    public bool ContinueUserActivity(
+        UIApplication application,
+        NSUserActivity userActivity,
+        UIApplicationRestorationHandler restorationHandler)
+    {
+        try
+        {
+            var url = userActivity?.WebPageUrl;
+            if (url != null)
+            {
+                var inbox = AppServices.GetRequired<IDeepLinkInbox>();
+                _ = inbox.ReceiveAsync(url.AbsoluteString);
+                return true;
+            }
+        }
+        catch { }
+
+        return false;
+    }
+
+    // Keep your custom scheme handler (stupify://...)
     [Export("application:openURL:options:")]
     public bool OpenUrl(UIApplication app, NSUrl url, NSDictionary options)
     {

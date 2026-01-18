@@ -6,6 +6,9 @@
         <TargetFramework>net8.0</TargetFramework>
         <Nullable>enable</Nullable>
         <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+        <ApplicationIcon>1.ico</ApplicationIcon>
+        <AssemblyName>Stupify</AssemblyName>
+        <Company>JF91</Company>
     </PropertyGroup>
 
     <PropertyGroup>

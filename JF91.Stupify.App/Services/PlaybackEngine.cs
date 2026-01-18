@@ -154,6 +154,11 @@ public sealed class PlaybackEngine : ObservableObject, IPlaybackEngine, IDisposa
             ClearError();
 
             if (!_isPlaying) return;
+            
+            // ✅ snapshot position BEFORE pausing/stopping ticker
+            _positionSeconds = _audio.PositionSeconds;
+            OnPropertyChanged(nameof(PositionSeconds));
+            PositionChanged?.Invoke(this, _positionSeconds);
 
             await _audio.PauseAsync(ct);
             _isPlaying = false;
@@ -185,6 +190,11 @@ public sealed class PlaybackEngine : ObservableObject, IPlaybackEngine, IDisposa
 
             if (_isPlaying)
             {
+                // ✅ snapshot BEFORE pausing
+                _positionSeconds = _audio.PositionSeconds;
+                OnPropertyChanged(nameof(PositionSeconds));
+                PositionChanged?.Invoke(this, _positionSeconds);
+                
                 await _audio.PauseAsync(ct);
                 _isPlaying = false;
                 StopTicker();
@@ -221,9 +231,22 @@ public sealed class PlaybackEngine : ObservableObject, IPlaybackEngine, IDisposa
             ClearError();
 
             positionSeconds = Math.Max(0, positionSeconds);
+            
+            // ✅ optimistic update (prevents momentary 0 in widget)
+            _positionSeconds = positionSeconds;
+            OnPropertyChanged(nameof(PositionSeconds));
+            PositionChanged?.Invoke(this, _positionSeconds);
+            
             await _audio.SeekAsync(positionSeconds, ct);
 
-            _positionSeconds = _audio.PositionSeconds;
+            // ✅ Read-back guard: AVPlayer may report 0 transiently.
+            var reported = _audio.PositionSeconds;
+
+            // accept if it’s close-ish, otherwise keep our optimistic value
+            // (2s tolerance handles rounding/timescale)
+            if (reported > 0 || positionSeconds <= 2 || Math.Abs(reported - positionSeconds) <= 2)
+                _positionSeconds = reported;
+            
             OnPropertyChanged(nameof(PositionSeconds));
             PositionChanged?.Invoke(this, _positionSeconds);
         }

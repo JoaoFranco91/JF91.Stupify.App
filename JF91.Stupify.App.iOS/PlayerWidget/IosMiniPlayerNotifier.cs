@@ -14,6 +14,16 @@ public sealed class IosMiniPlayerNotifier : IMiniPlayerNotifier
     private bool _configured;
     private bool _remoteHandlersRegistered;
 
+    // ✅ guards against brief backend “0..2..0” glitches
+    private int? _lastTrackId;
+    private double _lastSentPos;
+    private DateTime _lastUserSeekUtc = DateTime.MinValue;
+
+    public void MarkUserSeek()
+    {
+        _lastUserSeekUtc = DateTime.UtcNow;
+    }
+
     public void ShowOrUpdate()
     {
         var engine = AppServices.GetRequired<IPlaybackEngine>();
@@ -31,37 +41,68 @@ public sealed class IosMiniPlayerNotifier : IMiniPlayerNotifier
             EnsureAudioSession();
             EnsureRemoteCommandsRegistered();
 
-            // Timing
             var duration = Math.Max(0, engine.DurationSeconds);
             var position = Math.Max(0, engine.PositionSeconds);
 
-            // Push to system Now Playing (strongly-typed API in your binding)
+            // ✅ Stabilize position: never let it jump back to 0 for same track
+            if (_lastTrackId == track.Id)
+            {
+                var allowBackward = (DateTime.UtcNow - _lastUserSeekUtc).TotalSeconds < 2.5;
+
+                // If backend temporarily reports smaller values, ignore it
+                if (!allowBackward && position + 2 < _lastSentPos)
+                    position = (int)Math.Round(_lastSentPos);
+
+                // Extra hard guard: on pause/seek transitions iOS is super sensitive to "0"
+                if (position == 0 && _lastSentPos > 2)
+                    position = (int)Math.Round(_lastSentPos);
+            }
+            else
+            {
+                _lastTrackId = track.Id;
+                _lastSentPos = 0;
+            }
+
+            _lastSentPos = position;
+
             var center = MPNowPlayingInfoCenter.DefaultCenter;
 
-            var now = new MPNowPlayingInfo
-            {
-                Title  = string.IsNullOrWhiteSpace(track.Title) ? "Unknown title" : track.Title,
-                Artist = string.IsNullOrWhiteSpace(track.Artist) ? "Unknown artist" : track.Artist,
+            // Reuse existing dictionary if possible
+            var existing = center.ValueForKey(NowPlayingKeys.NowPlayingInfoKey) as NSDictionary;
+            var info = existing != null ? new NSMutableDictionary(existing) : new NSMutableDictionary();
 
-                PlaybackDuration = duration,
-                PlaybackProgress = Math.Min(position, duration),
+            info[NowPlayingKeys.Title]  = new NSString(string.IsNullOrWhiteSpace(track.Title)  ? "Unknown title"  : track.Title);
+            info[NowPlayingKeys.Artist] = new NSString(string.IsNullOrWhiteSpace(track.Artist) ? "Unknown artist" : track.Artist);
 
-                // If your binding has PlaybackRate:
-                PlaybackRate = engine.IsPlaying ? 1f : 0f
-                // If it doesn't, comment it and use Rate if available:
-                // Rate = engine.IsPlaying ? 1f : 0f
-            };
-            
-            center.NowPlaying = now;
+            info[NowPlayingKeys.PlaybackDuration] = NSNumber.FromDouble(duration);
 
-            // enable/disable next/prev if you want
-            var canNext = queue.Items.Count > 0;
-            var canPrev = queue.Items.Count > 0;
+            // ✅ These two drive the seekbar UI
+            info[NowPlayingKeys.ElapsedPlaybackTime] = NSNumber.FromDouble(Math.Min(position, duration));
+            info[NowPlayingKeys.PlaybackRate]        = NSNumber.FromFloat(engine.IsPlaying ? 1f : 0f);
 
-            MPRemoteCommandCenter.Shared.NextTrackCommand.Enabled = canNext;
-            MPRemoteCommandCenter.Shared.PreviousTrackCommand.Enabled = canPrev;
+            // ✅ Critical: prevents iOS from "resetting" elapsed time when paused/seeking
+            info[NowPlayingKeys.DefaultPlaybackRate] = NSNumber.FromFloat(1f);
+
+            // artwork (optional)
+            var artwork = TryGetArtwork();
+            if (artwork != null)
+                info[NowPlayingKeys.Artwork] = artwork;
+
+            // Apply nowPlayingInfo
+            center.SetValueForKey(info, NowPlayingKeys.NowPlayingInfoKey);
+
+            // ✅ Also set PlaybackState (Playing/Paused) so iOS doesn't treat it as stopped.
+            // MPNowPlayingPlaybackState: 0 Unknown, 1 Playing, 2 Paused, 3 Stopped, 4 Interrupted
+            var playbackState =  engine.IsPlaying ? 1 : 2;
+            center.SetValueForKey(NSNumber.FromInt32(playbackState), NowPlayingKeys.PlaybackStateKey);
+
+            // enable/disable next/prev
+            var canNav = queue.Items.Count > 1;
+            MPRemoteCommandCenter.Shared.NextTrackCommand.Enabled = canNav;
+            MPRemoteCommandCenter.Shared.PreviousTrackCommand.Enabled = canNav;
         });
     }
+
 
     public void Hide()
     {
@@ -70,7 +111,7 @@ public sealed class IosMiniPlayerNotifier : IMiniPlayerNotifier
             try
             {
                 var center = MPNowPlayingInfoCenter.DefaultCenter;
-                center.NowPlaying = null;
+                center.SetValueForKey(null, NowPlayingKeys.NowPlayingInfoKey);
 
                 var remote = MPRemoteCommandCenter.Shared;
                 remote.PlayCommand.Enabled = false;
@@ -79,11 +120,26 @@ public sealed class IosMiniPlayerNotifier : IMiniPlayerNotifier
                 remote.NextTrackCommand.Enabled = false;
                 remote.PreviousTrackCommand.Enabled = false;
                 remote.StopCommand.Enabled = false;
+                remote.ChangePlaybackPositionCommand.Enabled = false;
 
                 try { UIApplication.SharedApplication.EndReceivingRemoteControlEvents(); } catch { }
             }
             catch { }
         });
+    }
+
+    private MPMediaItemArtwork? TryGetArtwork()
+    {
+        try
+        {
+            var img = UIImage.FromBundle("logo_player");
+            if (img == null) return null;
+            return new MPMediaItemArtwork(img.Size, _ => img);
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private void EnsureAudioSession()
@@ -109,6 +165,11 @@ public sealed class IosMiniPlayerNotifier : IMiniPlayerNotifier
         var remote = MPRemoteCommandCenter.Shared;
 
         remote.TogglePlayPauseCommand.Enabled = true;
+        remote.PlayCommand.Enabled = true;
+        remote.PauseCommand.Enabled = true;
+
+        remote.ChangePlaybackPositionCommand.Enabled = true;
+
         remote.TogglePlayPauseCommand.AddTarget((MPRemoteCommandEvent e) =>
         {
             TryFire(async () =>
@@ -116,6 +177,50 @@ public sealed class IosMiniPlayerNotifier : IMiniPlayerNotifier
                 var engine = AppServices.GetRequired<IPlaybackEngine>();
                 await engine.TogglePauseAsync();
                 ShowOrUpdate();
+            });
+            return MPRemoteCommandHandlerStatus.Success;
+        });
+
+        remote.PlayCommand.AddTarget((MPRemoteCommandEvent e) =>
+        {
+            TryFire(async () =>
+            {
+                var engine = AppServices.GetRequired<IPlaybackEngine>();
+                if (!engine.IsPlaying)
+                    await engine.TogglePauseAsync();
+                ShowOrUpdate();
+            });
+            return MPRemoteCommandHandlerStatus.Success;
+        });
+
+        remote.PauseCommand.AddTarget((MPRemoteCommandEvent e) =>
+        {
+            TryFire(async () =>
+            {
+                var engine = AppServices.GetRequired<IPlaybackEngine>();
+                if (engine.IsPlaying)
+                    await engine.TogglePauseAsync();
+                ShowOrUpdate();
+            });
+            return MPRemoteCommandHandlerStatus.Success;
+        });
+
+        // ✅ Seekbar drag handler
+        remote.ChangePlaybackPositionCommand.AddTarget((MPRemoteCommandEvent e) =>
+        {
+            TryFire(async () =>
+            {
+                if (e is MPChangePlaybackPositionCommandEvent pos)
+                {
+                    // mark so we allow backward jumps
+                    MarkUserSeek();
+
+                    var engine = AppServices.GetRequired<IPlaybackEngine>();
+                    await engine.SeekAsync((int)Math.Round(pos.PositionTime));
+
+                    // ✅ push once immediately after seek
+                    ShowOrUpdate();
+                }
             });
             return MPRemoteCommandHandlerStatus.Success;
         });
@@ -152,32 +257,6 @@ public sealed class IosMiniPlayerNotifier : IMiniPlayerNotifier
                 var engine = AppServices.GetRequired<IPlaybackEngine>();
                 await engine.StopAsync();
                 Hide();
-            });
-            return MPRemoteCommandHandlerStatus.Success;
-        });
-
-        remote.PlayCommand.Enabled = true;
-        remote.PlayCommand.AddTarget((MPRemoteCommandEvent e) =>
-        {
-            TryFire(async () =>
-            {
-                var engine = AppServices.GetRequired<IPlaybackEngine>();
-                if (!engine.IsPlaying)
-                    await engine.TogglePauseAsync();
-                ShowOrUpdate();
-            });
-            return MPRemoteCommandHandlerStatus.Success;
-        });
-
-        remote.PauseCommand.Enabled = true;
-        remote.PauseCommand.AddTarget((MPRemoteCommandEvent e) =>
-        {
-            TryFire(async () =>
-            {
-                var engine = AppServices.GetRequired<IPlaybackEngine>();
-                if (engine.IsPlaying)
-                    await engine.TogglePauseAsync();
-                ShowOrUpdate();
             });
             return MPRemoteCommandHandlerStatus.Success;
         });

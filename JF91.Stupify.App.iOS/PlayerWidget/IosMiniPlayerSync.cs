@@ -14,7 +14,10 @@ public sealed class IosMiniPlayerSync : IDisposable
 
     private volatile bool _isInBackground;
     private int _updateInFlight;
-    private DateTime _lastPosUtc = DateTime.MinValue;
+
+    // ✅ Only correct drift occasionally (don’t spam)
+    private DateTime _lastNowPlayingPushUtc = DateTime.MinValue;
+    private int _lastPushedPos;
 
     public IosMiniPlayerSync(IPlaybackEngine engine, IPlaybackQueue queue, IMiniPlayerNotifier mini)
     {
@@ -24,6 +27,8 @@ public sealed class IosMiniPlayerSync : IDisposable
 
         _engine.TrackChanged += OnSomethingChanged;
         _engine.PlaybackStateChanged += OnSomethingChanged;
+
+        // ⚠️ DO NOT spam updates every second anymore.
         _engine.PositionChanged += OnPositionChanged;
 
         _queue.QueueChanged += OnSomethingChanged;
@@ -47,8 +52,6 @@ public sealed class IosMiniPlayerSync : IDisposable
     public void OnForegrounded()
     {
         _isInBackground = false;
-
-        // optional: hide when visible
         _mini.Hide();
     }
 
@@ -56,9 +59,25 @@ public sealed class IosMiniPlayerSync : IDisposable
 
     private void OnPositionChanged(object? sender, int seconds)
     {
-        var now = DateTime.UtcNow;
-        if ((now - _lastPosUtc).TotalMilliseconds < 900) return;
-        _lastPosUtc = now;
+        if (!_isInBackground) return;
+
+        // ✅ While playing, let iOS move the bar via playbackRate.
+        if (_engine.IsPlaying)
+        {
+            // only correct drift every ~15s OR if drift is large
+            var now = DateTime.UtcNow;
+            var elapsed = (now - _lastNowPlayingPushUtc).TotalSeconds;
+
+            var drift = Math.Abs(seconds - _lastPushedPos);
+
+            if (elapsed < 15 && drift < 5)
+                return;
+        }
+        else
+        {
+            // paused: if position changes (seek), we DO want update
+        }
+
         TriggerUpdate();
     }
 
@@ -69,8 +88,18 @@ public sealed class IosMiniPlayerSync : IDisposable
 
         _ = Task.Run(() =>
         {
-            try { _mini.ShowOrUpdate(); }
-            finally { Interlocked.Exchange(ref _updateInFlight, 0); }
+            try
+            {
+                _mini.ShowOrUpdate();
+
+                // track drift baseline
+                _lastNowPlayingPushUtc = DateTime.UtcNow;
+                _lastPushedPos = _engine.PositionSeconds;
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _updateInFlight, 0);
+            }
         });
     }
 

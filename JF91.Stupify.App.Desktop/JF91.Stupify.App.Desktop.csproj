@@ -21,6 +21,7 @@
         </PackageReference>
         <PackageReference Include="LibVLCSharp" />
         <PackageReference Include="LibVLCSharp.Avalonia" />
+        <PackageReference Include="VideoLAN.LibVLC.Mac" />
         <PackageReference Include="VideoLAN.LibVLC.Windows" />
     </ItemGroup>
 

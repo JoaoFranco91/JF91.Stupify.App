@@ -214,7 +214,7 @@ public sealed partial class PlaylistDetailsViewModel : ViewModelBase
 
             Playlist = pl.Data;
 
-            var thisMember = Playlist.Members.FirstOrDefault(
+            var thisMember = Playlist.Members?.FirstOrDefault(
                 x => x.Email == _session.CurrentUser.Email
             );
 
